@@ -14,6 +14,7 @@ from lcars_gui_app.viewmodels.telemetry_vm import TelemetryViewModel
 from lcars_gui_app.views.components.bottom_bar import BottomBar
 from lcars_gui_app.views.components.nav_button import NavButton
 from lcars_gui_app.views.components.simple_panel import SimplePanel
+from lcars_gui_app.views.components.sound_settings import SoundSettingsPanel
 from lcars_gui_app.views.layout_tokens import GAP_COMPACT, LCARS_BG, LayoutTier
 from lcars_gui_app.views.outer_shell import LcarsOuterShell
 from lcars_gui_app.views.panel_grid import LcarsPanelGrid
@@ -27,6 +28,7 @@ class LcarsMainWindow(QMainWindow):
         self,
         viewmodel: TelemetryViewModel,
         panel_grid: LcarsPanelGrid | None = None,
+        audio: AudioEngine | None = None,
         parent: QWidget | None = None,
     ) -> None:
         """Initialize the main window with the ViewModel and outer LCARS shell.
@@ -34,6 +36,7 @@ class LcarsMainWindow(QMainWindow):
         Args:
             viewmodel: ViewModel supplying telemetry and UI state.
             panel_grid: Optional responsive panel grid hosted inside the shell.
+            audio: Optional audio engine for handling audio playback.
             parent: Optional parent widget.
         """
         super().__init__(parent)
@@ -41,6 +44,11 @@ class LcarsMainWindow(QMainWindow):
         self.setStyleSheet(f"background-color: {LCARS_BG};")
 
         self.viewmodel = viewmodel
+        # audio exists before page stack
+        self.audio = audio or AudioEngine(self)
+        self.audio.load("boot_1", "boot_1.wav")
+        self.audio.load("power", "power.wav")
+
         self.panel_grid = panel_grid or LcarsPanelGrid(self)
         self.outer_shell = LcarsOuterShell(self)
         self.outer_shell.set_content_widget(self.panel_grid)
@@ -83,7 +91,7 @@ class LcarsMainWindow(QMainWindow):
         self.stack.addWidget(SimplePanel("FILE MANAGER"))
         self.stack.addWidget(SimplePanel("DEVICES"))
         self.stack.addWidget(SimplePanel("NETWORK OPTIONS"))
-        self.stack.addWidget(SimplePanel("SETTINGS"))
+        self.stack.addWidget(SoundSettingsPanel(self.audio))
 
         middle.addWidget(self.stack, stretch=1)
 
@@ -107,10 +115,6 @@ class LcarsMainWindow(QMainWindow):
         if self.outer_shell.active_tier is not None:
 
             self.panel_grid.set_tier(self.outer_shell.active_tier)
-
-        self.audio = AudioEngine()
-        self.audio.load("boot_1", "boot_1.wav")
-        self.audio.load("power", "power.wav")
 
         self.boot = BootSequence(self.audio)
 

@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QUrl
+from PySide6.QtCore import QObject, QUrl, Signal
 from PySide6.QtMultimedia import QAudioDevice, QAudioOutput, QMediaDevices, QMediaPlayer
 
 # Optional environment override, e.g. LCARS_AUDIO_OUTPUT=E7
@@ -40,6 +40,9 @@ class AudioEngine(QObject):
     variable. When devices are plugged in or removed, every loaded sound is
     moved to the best available output.
     """
+
+    outputs_changed = Signal()
+    output_changed = Signal(object)  # QAudioDevice
 
     def __init__(
         self,
@@ -85,6 +88,14 @@ class AudioEngine(QObject):
             The active QAudioDevice.
         """
         return self._current_device
+
+    def follows_system_default(self) -> bool:
+        """Check if the engine is following the system default output.
+
+        Returns:
+            True if no preferred device or name is set.
+        """
+        return self._preferred_device is None and self._preferred_name is None
 
     def set_output_device(self, device: QAudioDevice | None) -> None:
         """Send all sounds to a specific device.
@@ -221,9 +232,11 @@ class AudioEngine(QObject):
             sound.player.stop()
             sound.output.setDevice(device)
         print(f"[AudioEngine] Output: {device.description()}")
+        self.output_changed.emit(device)
 
     def _on_outputs_changed(self) -> None:
         """Re-pick the output when devices are added, removed or changed."""
+        self.output_changed.emit(self._current_device)
         device = self._resolve_device()
         if device.id() != self._current_device.id():
             self._apply_device(device)
