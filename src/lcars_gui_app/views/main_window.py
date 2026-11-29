@@ -112,6 +112,5 @@ class LcarsMainWindow(QMainWindow):
     def _on_boot_finished(self):
         self.status_header.set_network_status("NETWORK: CONNECTED")
         print("Boot sequence complete")
-
 # This was built by referencing PySide6 QMainWindow, find it here:
 # https://doc.qt.io/qtforpython-6/PySide6/QtWidgets/QMainWindow.html

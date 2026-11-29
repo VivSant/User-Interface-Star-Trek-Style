@@ -13,7 +13,6 @@ class BootSequence(QObject):
         super().__init__(parent)
         self.audio = audio_engine
 
-        # (message, delay in milliseconds)
         self.steps = [
             ("INITIALIZING LCARS INTERFACE", 900),
             ("LOADING CORE SYSTEMS", 700),
@@ -27,7 +26,6 @@ class BootSequence(QObject):
         self._timer.timeout.connect(self._next)
 
     def start(self):
-        """Begin the boot sequence."""
         self._index = 0
         self._next()
 
@@ -39,7 +37,6 @@ class BootSequence(QObject):
         message, delay = self.steps[self._index]
         self.message_changed.emit(message)
 
-        # Play boot sound if available
         if self.audio is not None:
             self.audio.play("boot_1")
 

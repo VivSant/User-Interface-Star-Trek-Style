@@ -13,6 +13,7 @@ from lcars_gui_app.views.main_window import LcarsMainWindow
 from lcars_gui_app.views.panel_container import LcarsPanelContainer
 from lcars_gui_app.views.panel_grid import LcarsPanelGrid
 
+
 def main() -> int:
     """Create and run the LCARS GUI application.
 
@@ -22,7 +23,7 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setStyleSheet(LCARS_QSS)
 
-    #Audio engine
+    # Audio engine
     audio = AudioEngine()
     audio.load("click", "click.wav")
     audio.load("boot_1", "boot_1.wav")

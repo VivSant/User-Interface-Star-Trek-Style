@@ -47,3 +47,11 @@ class AudioEngine(QObject):
 
     def is_loaded(self, name: str) -> bool:
         return name in self._effects
+
+# This was built by referencing the following Qt documentation:
+# QMediaPlayer, find it here:
+# https://doc.qt.io/qtforpython-6/PySide6/QtMultimedia/QMediaPlayer.html
+# QAudioOutput, find it here:
+# https://doc.qt.io/qtforpython-6/PySide6/QtMultimedia/QAudioOutput.html
+# QMediaDevices, find it here:
+# https://doc.qt.io/qtforpython-6/PySide6/QtMultimedia/QMediaDevices.html

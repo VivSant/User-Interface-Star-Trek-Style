@@ -15,7 +15,6 @@ class BottomBar(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
 
-        # POWER button
         self.power_btn = QPushButton("POWER")
         self.power_btn.setFixedWidth(150)
         self.power_btn.setStyleSheet("""
@@ -32,12 +31,10 @@ class BottomBar(QWidget):
         """)
         self.power_btn.clicked.connect(self.power_clicked.emit)
 
-        # Misc
         misc = QLabel("Misc")
         misc.setAlignment(Qt.AlignmentFlag.AlignCenter)
         misc.setStyleSheet("background:#6B4C6B; color:white; font-weight:bold; padding:8px;")
 
-        # Release
         release = QLabel("Release NUMBER")
         release.setAlignment(Qt.AlignmentFlag.AlignCenter)
         release.setStyleSheet("background:#8B6B8B; color:white; font-weight:bold; padding:8px;")
