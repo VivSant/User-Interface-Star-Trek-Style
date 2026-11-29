@@ -4,6 +4,7 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 
+from lcars_gui_app.core.audio_engine import AudioEngine
 from lcars_gui_app.viewmodels.telemetry_vm import TelemetryViewModel
 from lcars_gui_app.views.components.file_explorer import FileExplorerPanel
 from lcars_gui_app.views.components.settings_panel import SettingsPanel
@@ -21,6 +22,7 @@ def main() -> int:
     """
     app = QApplication(sys.argv)
     app.setStyleSheet(LCARS_QSS)
+    audio = AudioEngine()
 
     viewmodel = TelemetryViewModel()
     panel_grid = LcarsPanelGrid()
@@ -33,7 +35,7 @@ def main() -> int:
     settings_panel.add_body_widget(SettingsPanel(settings_panel))
     panel_grid.add_panel(settings_panel)
 
-    window = LcarsMainWindow(viewmodel, panel_grid=panel_grid)
+    window = LcarsMainWindow(viewmodel, panel_grid=panel_grid, audio=audio)
     window.show()
 
     return app.exec()
