@@ -1,5 +1,6 @@
 """Main Window for the LCARS GUI application."""
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
     QMainWindow,
     QVBoxLayout,
@@ -47,6 +48,7 @@ class LcarsMainWindow(QMainWindow):
 
         # Top status header
         self.status_header = LcarsStatusHeader(self.viewmodel, host)
+        self.status_header.network_offline.connect(self._flash_red)
         host_layout.addWidget(self.status_header)
 
         # Middle section: Left Navigation + content
@@ -98,6 +100,15 @@ class LcarsMainWindow(QMainWindow):
             self.boot.finished.connect(self._on_boot_finished)
             self.boot.start()
 
+    def _flash_red(self):
+        """Flash the whole window red for a short moment."""
+        if self.audio is not None:
+            self.audio.play("alert")
+            
+        original = self.styleSheet()
+        self.setStyleSheet("background-color: #FF0000;")
+        QTimer.singleShot(400, lambda: self.setStyleSheet(original))
+
     def _on_layout_tier_changed(self, tier: LayoutTier) -> None:
         self.panel_grid.set_tier(tier)
 
@@ -112,5 +123,3 @@ class LcarsMainWindow(QMainWindow):
     def _on_boot_finished(self):
         self.status_header.set_network_status("NETWORK: CONNECTED")
         print("Boot sequence complete")
-# This was built by referencing PySide6 QMainWindow, find it here:
-# https://doc.qt.io/qtforpython-6/PySide6/QtWidgets/QMainWindow.html

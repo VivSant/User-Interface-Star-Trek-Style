@@ -2,7 +2,7 @@
 
 import socket
 
-from PySide6.QtCore import Qt, QTime, QTimer
+from PySide6.QtCore import Qt, QTime, QTimer, Signal
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -44,17 +44,13 @@ def _probe_network_status() -> str:
 class LcarsStatusHeader(QWidget):
     """Top LCARS status block strip and telemetry readout bound to ViewModel."""
 
+    network_offline = Signal()
+
     def __init__(
         self,
         viewmodel: TelemetryViewModel,
         parent: QWidget | None = None,
     ) -> None:
-        """Initialize status bar blocks, live clock, and telemetry readouts.
-
-        Args:
-            viewmodel: ViewModel supplying network, metadata, clock, and telemetry data.
-            parent: Optional parent widget.
-        """
         super().__init__(parent)
         self.setObjectName("lcarsStatusHeader")
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -101,15 +97,6 @@ class LcarsStatusHeader(QWidget):
         self._setup_timers()
 
     def _make_block(self, text: str, fill_color: str) -> QLabel:
-        """Create an LCARS-styled top status block label.
-
-        Args:
-            text: Initial text rendered inside the block.
-            fill_color: Background color hex string for the block.
-
-        Returns:
-            Configured QLabel status block.
-        """
         label = QLabel(text, self)
         label.setMinimumWidth(0)
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -123,14 +110,6 @@ class LcarsStatusHeader(QWidget):
         return label
 
     def _make_telemetry_label(self, text: str) -> QLabel:
-        """Create an LCARS-styled telemetry readout label.
-
-        Args:
-            text: Initial readout string.
-
-        Returns:
-            Configured QLabel telemetry readout.
-        """
         label = QLabel(text, self)
         label.setMinimumWidth(0)
         label.setStyleSheet(
@@ -140,11 +119,6 @@ class LcarsStatusHeader(QWidget):
         return label
 
     def _bind_viewmodel(self, viewmodel: TelemetryViewModel) -> None:
-        """Populate initial ViewModel state and connect available update signals.
-
-        Args:
-            viewmodel: Source TelemetryViewModel instance.
-        """
         for attr_name in ("operator_label", "commander_name", "operator_name"):
             value = getattr(viewmodel, attr_name, None)
             if value:
@@ -192,7 +166,6 @@ class LcarsStatusHeader(QWidget):
                 sig.connect(slot)
 
     def _setup_timers(self) -> None:
-        """Start periodic timers for live clock ticks and network status checks."""
         self._clock_timer = QTimer(self)
         self._clock_timer.setInterval(1000)
         self._clock_timer.timeout.connect(self._tick_clock)
@@ -205,71 +178,37 @@ class LcarsStatusHeader(QWidget):
         self._network_timer.start()
 
     def _tick_clock(self) -> None:
-        """Advance the clock block every second when not driven by ViewModel."""
         if not self._viewmodel_drives_clock:
             self._clock_block.setText(QTime.currentTime().toString("HH:mm:ss"))
 
     def _refresh_network_status(self) -> None:
-        """Refresh the network block when not driven by ViewModel."""
         if not self._viewmodel_drives_network:
-            self._network_block.setText(_probe_network_status())
+            status = _probe_network_status()
+            self._network_block.setText(status)
+            if "OFFLINE" in status.upper() or "DISCONNECTED" in status.upper():
+                self.network_offline.emit()
 
     def _on_vm_clock_text(self, text: str) -> None:
-        """Handle explicit clock updates pushed by TelemetryViewModel.
-
-        Args:
-            text: Formatted clock string from ViewModel.
-        """
         self._viewmodel_drives_clock = True
         self.set_clock_text(text)
 
     def _on_vm_network_status(self, text: str) -> None:
-        """Handle explicit network status updates pushed by TelemetryViewModel.
-
-        Args:
-            text: Network status string from ViewModel.
-        """
         self._viewmodel_drives_network = True
         self.set_network_status(text)
 
     def set_network_status(self, text: str) -> None:
-        """Update the network status block text.
-
-        Args:
-            text: Network connection status string.
-        """
         self._network_block.setText(text)
 
     def set_metadata_status(self, text: str) -> None:
-        """Update the metadata status block text.
-
-        Args:
-            text: Metadata summary string.
-        """
         self._metadata_block.setText(text)
 
     def set_operator_label(self, text: str) -> None:
-        """Update the operator/commander status block text.
-
-        Args:
-            text: Operator display label.
-        """
         self._operator_block.setText(text)
 
     def set_clock_text(self, text: str) -> None:
-        """Update the timestamp/clock block text.
-
-        Args:
-            text: Formatted time string.
-        """
         self._clock_block.setText(text)
 
     def set_core_temp(self, text: str) -> None:
-        """Update the primary core temperature telemetry readout.
-
-        Args:
-            text: Formatted core temperature or offline status string.
-        """
         self._telemetry_label.setText(text)
         has_reading = "OFFLINE" not in text.upper()
         self._telemetry_label.setStyleSheet(
@@ -279,17 +218,7 @@ class LcarsStatusHeader(QWidget):
         )
 
     def set_cpu_text(self, text: str) -> None:
-        """Update the CPU utilization telemetry readout.
-
-        Args:
-            text: Formatted CPU utilization string.
-        """
         self._cpu_label.setText(text)
 
     def set_memory_text(self, text: str) -> None:
-        """Update the memory usage telemetry readout.
-
-        Args:
-            text: Formatted memory usage string.
-        """
         self._memory_label.setText(text)
