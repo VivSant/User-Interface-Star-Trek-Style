@@ -182,10 +182,10 @@ class LcarsStatusHeader(QWidget):
             self._clock_block.setText(QTime.currentTime().toString("HH:mm:ss"))
 
     def _refresh_network_status(self) -> None:
-            status = "NETWORK: OFFLINE"
-            self._network_block.setText(status)
-            self.network_offline.emit()
-            print("Emitting network_offline signal")
+        status = "NETWORK: OFFLINE"
+        self._network_block.setText(status)
+        self.network_offline.emit()
+        print("Emitting network_offline signal")
 
     def _on_vm_clock_text(self, text: str) -> None:
         self._viewmodel_drives_clock = True
