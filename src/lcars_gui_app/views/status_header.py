@@ -52,6 +52,7 @@ class LcarsStatusHeader(QWidget):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
+        print("Status header created")
         self.setObjectName("lcarsStatusHeader")
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._viewmodel_drives_clock = False
