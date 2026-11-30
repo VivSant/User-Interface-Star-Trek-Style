@@ -127,7 +127,7 @@ class LcarsMainWindow(QMainWindow):
 
             QTimer.singleShot(200, turn_off)
 
-        flash(5)
+        flash(7)
 
     def _on_layout_tier_changed(self, tier: LayoutTier) -> None:
         self.panel_grid.set_tier(tier)
