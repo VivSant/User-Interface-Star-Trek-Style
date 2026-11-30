@@ -101,13 +101,25 @@ class LcarsMainWindow(QMainWindow):
             self.boot.start()
 
     def _flash_red(self):
-        """Flash the whole window red for a short moment."""
+        """Flash the whole window red and play an alert sound."""
         if self.audio is not None:
             self.audio.play("alert")
-            
+
         original = self.styleSheet()
         self.setStyleSheet("background-color: #FF0000;")
-        QTimer.singleShot(400, lambda: self.setStyleSheet(original))
+
+        central = self.centralWidget()
+        central_original = ""
+        if central is not None:
+            central_original = central.styleSheet()
+            central.setStyleSheet("background-color: #FF0000;")
+
+        def restore():
+            self.setStyleSheet(original)
+            if central is not None:
+                central.setStyleSheet(central_original)
+
+        QTimer.singleShot(600, restore)
 
     def _on_layout_tier_changed(self, tier: LayoutTier) -> None:
         self.panel_grid.set_tier(tier)
