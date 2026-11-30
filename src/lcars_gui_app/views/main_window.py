@@ -106,20 +106,28 @@ class LcarsMainWindow(QMainWindow):
             self.audio.play("alert")
 
         original = self.styleSheet()
-        self.setStyleSheet("background-color: #FF0000;")
-
         central = self.centralWidget()
-        central_original = ""
-        if central is not None:
-            central_original = central.styleSheet()
-            central.setStyleSheet("background-color: #FF0000;")
+        central_original = central.styleSheet() if central is not None else ""
 
-        def restore():
-            self.setStyleSheet(original)
+        def flash(count):
+            if count <= 0:
+                self.setStyleSheet(original)
+                if central is not None:
+                    central.setStyleSheet(central_original)
+                return
+            self.setStyleSheet("background-color: #FF0000;")
             if central is not None:
-                central.setStyleSheet(central_original)
+                central.setStyleSheet("background-color: #FF0000;")
+            
+            def turn_off():
+                self.setStyleSheet(original)
+                if central is not None:
+                    central.setStyleSheet(central_original)
+                QTimer.singleShot(200, lambda: flash(count - 1))
 
-        QTimer.singleShot(600, restore)
+            QTimer.singleShot(200, turn_off)
+
+        flash(3)
 
     def _on_layout_tier_changed(self, tier: LayoutTier) -> None:
         self.panel_grid.set_tier(tier)
