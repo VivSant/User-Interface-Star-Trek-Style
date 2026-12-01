@@ -1,30 +1,72 @@
 """Settings panel with SOUND section."""
 
+from PySide6.QtCore import Qt
 from PySide6.QtMultimedia import QMediaDevices
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSlider,
     QVBoxLayout,
     QWidget,
 )
-from PySide6.QtCore import Qt
 
 
 class SettingsPanel(QWidget):
     def __init__(self, audio_engine=None, parent=None):
         super().__init__(parent)
         self.audio = audio_engine
+        self._sound_enabled = True
+        self._volume = 0.7
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 20, 20, 20)
-        layout.setSpacing(16)
+        layout.setSpacing(18)
 
         # Title
         title = QLabel("SOUND")
         title.setStyleSheet("color: #FF9900; font-size: 28px; font-weight: bold;")
         layout.addWidget(title)
+
+        # Sound On/Off
+        self.sound_checkbox = QCheckBox("Sound Enabled")
+        self.sound_checkbox.setChecked(True)
+        self.sound_checkbox.setStyleSheet("color: #FFCC99; font-weight: bold; font-size: 16px;")
+        self.sound_checkbox.stateChanged.connect(self._on_sound_toggled)
+        layout.addWidget(self.sound_checkbox)
+
+        # Volume
+        vol_row = QHBoxLayout()
+        vol_label = QLabel("VOLUME")
+        vol_label.setStyleSheet("color: #FFCC99; font-weight: bold;")
+        vol_row.addWidget(vol_label)
+
+        self.volume_slider = QSlider(Qt.Orientation.Horizontal)
+        self.volume_slider.setRange(0, 100)
+        self.volume_slider.setValue(70)
+        self.volume_slider.setStyleSheet("""
+            QSlider::groove:horizontal {
+                height: 8px;
+                background: #6B4C6B;
+                border-radius: 4px;
+            }
+            QSlider::handle:horizontal {
+                background: #FF9933;
+                width: 18px;
+                margin: -5px 0;
+                border-radius: 9px;
+            }
+        """)
+        self.volume_slider.valueChanged.connect(self._on_volume_changed)
+        vol_row.addWidget(self.volume_slider, stretch=1)
+
+        self.volume_value = QLabel("70%")
+        self.volume_value.setStyleSheet("color: #FF9900; font-weight: bold; min-width: 40px;")
+        vol_row.addWidget(self.volume_value)
+
+        layout.addLayout(vol_row)
 
         # Audio output row
         row = QHBoxLayout()
@@ -80,13 +122,33 @@ class SettingsPanel(QWidget):
         if index >= 0:
             self.device_combo.setCurrentIndex(index)
 
+    def _on_sound_toggled(self, state):
+        self._sound_enabled = state == Qt.CheckState.Checked.value
+        print(f"Sound enabled: {self._sound_enabled}")
+
+    def _on_volume_changed(self, value):
+        self._volume = value / 100.0
+        self.volume_value.setText(f"{value}%")
+        if self.audio is not None:
+            # Apply volume to all loaded sounds
+            for name in ["click", "boot_1", "power", "alert"]:
+                if self.audio.is_loaded(name):
+                    self.audio.set_volume(name, self._volume)
+        print(f"Volume: {self._volume:.2f}")
+
     def _on_device_changed(self, index):
         device = self.device_combo.itemData(index)
         if device is not None:
             print(f"Audio output changed to: {device.description()}")
 
     def _on_test(self):
-        if self.audio is not None:
+        if self.audio is not None and self._sound_enabled:
             self.audio.play("click")
         else:
-            print("TEST button pressed (no AudioEngine connected)")
+            print("TEST button pressed (sound disabled or no AudioEngine)")
+
+    def is_sound_enabled(self) -> bool:
+        return self._sound_enabled
+
+    def get_volume(self) -> float:
+        return self._volume
