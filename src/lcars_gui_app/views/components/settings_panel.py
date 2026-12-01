@@ -1,4 +1,4 @@
-"""Settings panel with SOUND section."""
+"""Settings panel with SOUND section and About button."""
 
 from PySide6.QtCore import Qt
 from PySide6.QtMultimedia import QMediaDevices
@@ -12,6 +12,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from lcars_gui_app.views.components.about_panel import AboutPanel
 
 
 class SettingsPanel(QWidget):
@@ -62,7 +64,7 @@ class SettingsPanel(QWidget):
         self.volume_slider.valueChanged.connect(self._on_volume_changed)
         vol_row.addWidget(self.volume_slider, stretch=1)
 
-        self.volume_value = QLabel("70%")
+        self.volume_value = QLabel("100%")
         self.volume_value.setStyleSheet("color: #FF9900; font-weight: bold; min-width: 40px;")
         vol_row.addWidget(self.volume_value)
 
@@ -109,6 +111,24 @@ class SettingsPanel(QWidget):
         row.addWidget(self.test_btn)
 
         layout.addLayout(row)
+
+        # About button
+        about_btn = QPushButton("ABOUT")
+        about_btn.setFixedHeight(40)
+        about_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #6B4C6B;
+                color: white;
+                font-weight: bold;
+                border-radius: 4px;
+            }
+            QPushButton:hover {
+                background-color: #8B6B8B;
+            }
+        """)
+        about_btn.clicked.connect(self._show_about)
+        layout.addWidget(about_btn)
+
         layout.addStretch()
 
     def _populate_devices(self):
@@ -130,11 +150,9 @@ class SettingsPanel(QWidget):
         self._volume = value / 100.0
         self.volume_value.setText(f"{value}%")
         if self.audio is not None:
-            # Apply volume to all loaded sounds
             for name in ["click", "boot_1", "power", "alert"]:
                 if self.audio.is_loaded(name):
                     self.audio.set_volume(name, self._volume)
-        print(f"Volume: {self._volume:.2f}")
 
     def _on_device_changed(self, index):
         device = self.device_combo.itemData(index)
@@ -146,6 +164,16 @@ class SettingsPanel(QWidget):
             self.audio.play("click")
         else:
             print("TEST button pressed (sound disabled or no AudioEngine)")
+
+    def _show_about(self):
+        # Clear current widgets and show the About panel
+        layout = self.layout()
+        for i in reversed(range(layout.count())):
+            item = layout.itemAt(i)
+            if item.widget():
+                item.widget().setParent(None)
+        about = AboutPanel(self)
+        layout.addWidget(about)
 
     def is_sound_enabled(self) -> bool:
         return self._sound_enabled
