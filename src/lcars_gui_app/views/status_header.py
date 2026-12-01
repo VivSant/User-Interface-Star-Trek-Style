@@ -28,17 +28,14 @@ def _probe_network_status() -> str:
     Returns:
         Formatted network status string for the LCARS header block.
     """
-    try:
-        with socket.create_connection(("1.1.1.1", 53), timeout=0.5):
-            return "NETWORK: CONNECTED"
-    except OSError:
-        return "NETWORK: OFFLINE"
-
-    try:
-        socket.gethostbyname("localhost")
-        return "NETWORK: LOCAL ONLY"
-    except OSError:
-        return "NETWORK: OFFLINE"
+    hosts = [("1.1.1.1", 53), ("8.8.8.8", 53)]
+    for host, port in hosts:
+        try:
+            with socket.create_connection((host, port), timeout=1.5):
+                return "NETWORK: CONNECTED"
+        except OSError:
+            continue
+    return "NETWORK: OFFLINE"
 
 
 class LcarsStatusHeader(QWidget):
@@ -52,11 +49,11 @@ class LcarsStatusHeader(QWidget):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        print("Status header created")
         self.setObjectName("lcarsStatusHeader")
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._viewmodel_drives_clock = False
         self._viewmodel_drives_network = False
+        self._last_network_status = ""
 
         root_layout = QVBoxLayout(self)
         root_layout.setContentsMargins(0, 0, 0, 0)
@@ -174,7 +171,7 @@ class LcarsStatusHeader(QWidget):
 
         QTimer.singleShot(0, self._refresh_network_status)
         self._network_timer = QTimer(self)
-        self._network_timer.setInterval(10_000)
+        self._network_timer.setInterval(15_000)   # check every 15 seconds
         self._network_timer.timeout.connect(self._refresh_network_status)
         self._network_timer.start()
 
@@ -186,8 +183,12 @@ class LcarsStatusHeader(QWidget):
         if not self._viewmodel_drives_network:
             status = _probe_network_status()
             self._network_block.setText(status)
-            if "OFFLINE" in status.upper():
+
+            # Only alert when we transition to OFFLINE
+            if "OFFLINE" in status.upper() and "OFFLINE" not in self._last_network_status.upper():
                 self.network_offline.emit()
+
+            self._last_network_status = status
 
     def _on_vm_clock_text(self, text: str) -> None:
         self._viewmodel_drives_clock = True
