@@ -32,7 +32,7 @@ def _probe_network_status() -> str:
         with socket.create_connection(("1.1.1.1", 53), timeout=0.5):
             return "NETWORK: CONNECTED"
     except OSError:
-        pass
+        return "NETWORK: OFFLINE"
 
     try:
         socket.gethostbyname("localhost")
