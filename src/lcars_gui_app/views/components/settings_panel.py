@@ -19,7 +19,7 @@ class SettingsPanel(QWidget):
         super().__init__(parent)
         self.audio = audio_engine
         self._sound_enabled = True
-        self._volume = 0.7
+        self._volume = 1.0
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 20, 20, 20)
@@ -45,7 +45,7 @@ class SettingsPanel(QWidget):
 
         self.volume_slider = QSlider(Qt.Orientation.Horizontal)
         self.volume_slider.setRange(0, 100)
-        self.volume_slider.setValue(70)
+        self.volume_slider.setValue(100)
         self.volume_slider.setStyleSheet("""
             QSlider::groove:horizontal {
                 height: 8px;
