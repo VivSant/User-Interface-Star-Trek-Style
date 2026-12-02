@@ -168,7 +168,7 @@ class LcarsMainWindow(QMainWindow):
         print("Settings clicked")
 
     def _on_about_clicked(self):
-        if slef.audio is not None:
+        if self.audio is not None:
             self.audio.play("space-coin")
         print("About clicked")
 
