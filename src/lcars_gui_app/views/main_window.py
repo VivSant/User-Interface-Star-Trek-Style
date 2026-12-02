@@ -83,10 +83,10 @@ class LcarsMainWindow(QMainWindow):
         self.setCentralWidget(host)
 
         # Navigation connections
-        self.btn_file.clicked.connect(lambda: print("File Manager clicked"))
-        self.btn_devices.clicked.connect(lambda: print("Devices clicked"))
-        self.btn_network.clicked.connect(lambda: print("Network Options clicked"))
-        self.btn_settings.clicked.connect(lambda: print("Settings clicked"))
+        self.btn_file.clicked.connect(self._on_file_clicked)
+        self.btn_devices.clicked.connect(self._on_devices_clicked)
+        self.btn_network.clicked.connect(self._on_network_clicked)
+        self.btn_settings.clicked.connect(self._on_settings_clicked)
 
         # Shell / tier logic
         self.outer_shell.tier_changed.connect(self._on_layout_tier_changed)
@@ -143,3 +143,23 @@ class LcarsMainWindow(QMainWindow):
     def _on_boot_finished(self):
         self.status_header.set_network_status("NETWORK: CONNECTED")
         print("Boot sequence complete")
+
+    def _on_file_clicked(self):
+        if self.audio is not None:
+            self.audio.play("space-coin")
+        print("File Manager clicked")
+
+    def _on_devices_clicked(self):
+            if self.audio is not None:
+                self.audio.play("space-coin")
+            print("Devices clicked")
+
+    def _on_network_clicked(self):
+                if self.audio is not None:
+                    self.audio.play("space-coin")
+                print("Network Options clicked")
+
+    def _on_settings_clicked(self):
+                    if self.audio is not None:
+                        self.audio.play("space-coin")
+                    print("Settings clicked")

@@ -25,10 +25,11 @@ def main() -> int:
 
     # Audio engine
     audio = AudioEngine()
-    audio.load("click", "click.wav", volume=1.0)
-    audio.load("boot_1", "boot_1.wav", volume=1.0)
-    audio.load("power", "power.wav", volume=1.0)
-    audio.load("alert", "alert.wav", volume=1.0)
+    audio.load("click", "click.wav")
+    audio.load("boot_1", "boot_1.wav")
+    audio.load("power", "power.wav")
+    audio.load("alert", "alert.wav")
+    audio.load("space-coin", "space_coin.wav")
 
     viewmodel = TelemetryViewModel()
     panel_grid = LcarsPanelGrid()
