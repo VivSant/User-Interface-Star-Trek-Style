@@ -181,7 +181,8 @@ class LcarsMainWindow(QMainWindow):
     def _on_power_clicked(self):
         if self.audio is not None:
             self.audio.play("power")
-        print("POWER pressed")
+        print("POWER pressed - shutting down")
+        self.close()
 
     def _on_boot_message(self, message: str):
         self.status_header.set_network_status(message)
