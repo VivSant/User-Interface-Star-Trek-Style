@@ -28,7 +28,7 @@ class AboutPanel(QWidget):
             "Business Analyst — Cayne Clark\n"
             "Programming Lead — Isaac Breen\n"
             "Configuration manager — Vivian Santiago\n"
-            "Test Engineer — Alexsis Smith\n"
+            "Test Engineer — Alexandria Smith\n"
             "Documentation — Jackie Perdomo\n\n"
             "Built with PySide6"
         )
