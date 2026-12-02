@@ -29,7 +29,7 @@ def main() -> int:
     audio.load("boot_1", "boot_1.wav")
     audio.load("power", "power.wav")
     audio.load("alert", "alert.wav")
-    audio.load("space-coin", "space_coin.wav")
+    audio.load("space-coin", "space-coin.wav")
 
     viewmodel = TelemetryViewModel()
     panel_grid = LcarsPanelGrid()
