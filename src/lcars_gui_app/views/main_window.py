@@ -88,7 +88,7 @@ class LcarsMainWindow(QMainWindow):
         if about_panel:
             self.stack.addWidget(about_panel)
 
-        middle.addWidget(self.outer_shell, stretch=1)
+        middle.addWidget(self.stack, stretch=1)
         host_layout.addLayout(middle, stretch=1)
 
         # Bottom bar
@@ -164,6 +164,7 @@ class LcarsMainWindow(QMainWindow):
     def _on_file_clicked(self):
         if self.audio is not None:
             self.audio.play("space-coin")
+        self.stack.setCurrentIndex(1)
         print("File Manager clicked")
 
     def _on_devices_clicked(self):
@@ -179,10 +180,12 @@ class LcarsMainWindow(QMainWindow):
     def _on_settings_clicked(self):
         if self.audio is not None:
             self.audio.play("space-coin")
+        self.stack.setCurrentIndex(2)
         print("Settings clicked")
 
     def _on_about_clicked(self):
         if self.audio is not None:
             self.audio.play("space-coin")
+        self.stack.setCurrentIndex(3)
         print("About clicked")
 
