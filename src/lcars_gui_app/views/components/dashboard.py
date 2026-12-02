@@ -1,0 +1,98 @@
+"""Animated home dashboard with radar and telemetry graph."""
+
+from PySide6.QtCore import Qt, QTimer, QPointF
+from PySide6.QtGui import QPainter, QPen, QColor, QBrush
+from PySide6.QtWidgets import QWidget, QHBoxLayout, QVBoxLayout, QLabel, QFrame
+import math
+
+
+class RadarWidget(QWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setMinimumSize(180, 180)
+        self._angle = 0
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+        self._timer.start(50)
+
+    def _tick(self):
+        self._angle = (self._angle + 4) % 360
+        self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        center = self.rect().center()
+        radius = min(self.width(), self.height()) // 2 - 10
+
+        # Circles
+        painter.setPen(QPen(QColor("#FF9900"), 1))
+        for r in (radius, radius * 0.66, radius * 0.33):
+            painter.drawEllipse(center, r, r)
+
+        # Sweep
+        painter.setPen(QPen(QColor("#FFCC00"), 2))
+        rad = math.radians(self._angle)
+        end = QPointF(center.x() + radius * math.cos(rad),
+                      center.y() + radius * math.sin(rad))
+        painter.drawLine(center, end)
+
+
+class GraphWidget(QWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setMinimumHeight(180)
+        self._points = [50] * 40
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+        self._timer.start(200)
+
+    def _tick(self):
+        self._points.pop(0)
+        import random
+        self._points.append(random.randint(20, 90))
+        self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.fillRect(self.rect(), QColor("#000000"))
+
+        w = self.width()
+        h = self.height()
+        step = w / max(1, len(self._points) - 1)
+
+        painter.setPen(QPen(QColor("#FF9900"), 2))
+        for i in range(1, len(self._points)):
+            x1 = (i - 1) * step
+            y1 = h - (self._points[i - 1] / 100) * h
+            x2 = i * step
+            y2 = h - (self._points[i] / 100) * h
+            painter.drawLine(QPointF(x1, y1), QPointF(x2, y2))
+
+
+class Dashboard(QWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(20)
+
+        # Left panel
+        left = QFrame()
+        left.setStyleSheet("background: #111; border: 2px solid #FF9900; border-radius: 12px;")
+        left_layout = QVBoxLayout(left)
+        left_layout.addWidget(QLabel("VESSEL / SYSTEM STATUS"))
+        left_layout.addWidget(RadarWidget())
+        left_layout.addStretch()
+
+        # Right panel
+        right = QFrame()
+        right.setStyleSheet("background: #111; border: 2px solid #FF9900; border-radius: 12px;")
+        right_layout = QVBoxLayout(right)
+        right_layout.addWidget(QLabel("FLIGHT TELEMETRY"))
+        right_layout.addWidget(GraphWidget())
+        right_layout.addStretch()
+
+        layout.addWidget(left, 1)
+        layout.addWidget(right, 1)

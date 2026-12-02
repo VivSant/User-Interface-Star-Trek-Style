@@ -6,16 +6,23 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QHBoxLayout,
     QWidget,
+    QStackedWidget,
 )
 
 from lcars_gui_app.views.components.nav_button import NavButton
 from lcars_gui_app.views.components.bottom_bar import BottomBar
+from lcars_gui_app.views.components.dashboard import Dashboard
 from lcars_gui_app.viewmodels.telemetry_vm import TelemetryViewModel
 from lcars_gui_app.views.layout_tokens import GAP_COMPACT, LCARS_BG, LayoutTier
 from lcars_gui_app.views.outer_shell import LcarsOuterShell
 from lcars_gui_app.views.panel_grid import LcarsPanelGrid
 from lcars_gui_app.views.status_header import LcarsStatusHeader
 from lcars_gui_app.core.boot_sequence import BootSequence
+from lcars_gui_app.models.telemetry import (
+    TieredPsutilCollector,
+    LatestSnapshotMailbox,
+    TelemetrySnapshot,
+)
 
 
 class LcarsMainWindow(QMainWindow):
@@ -54,7 +61,7 @@ class LcarsMainWindow(QMainWindow):
         self.status_header.network_offline.connect(self._flash_red)
         host_layout.addWidget(self.status_header)
 
-        # Middle section: Left Navigation + content
+        # Middle section: Left Navigation + stacked content
         middle = QHBoxLayout()
         middle.setSpacing(6)
 
@@ -77,16 +84,15 @@ class LcarsMainWindow(QMainWindow):
 
         middle.addLayout(nav_layout)
 
-        from PySide6.QtWidgets import QStackedWidget
+        # Stacked panels
         self.stack = QStackedWidget()
-        self.stack.addWidget(QWidget())
-
+        self.stack.addWidget(Dashboard())          # index 0 = animated dashboard
         if explorer_panel:
-            self.stack.addWidget(explorer_panel)
+            self.stack.addWidget(explorer_panel)   # index 1
         if settings_panel:
-            self.stack.addWidget(settings_panel)
+            self.stack.addWidget(settings_panel)   # index 2
         if about_panel:
-            self.stack.addWidget(about_panel)
+            self.stack.addWidget(about_panel)      # index 3
 
         middle.addWidget(self.stack, stretch=1)
         host_layout.addLayout(middle, stretch=1)
@@ -117,8 +123,31 @@ class LcarsMainWindow(QMainWindow):
             self.boot.finished.connect(self._on_boot_finished)
             self.boot.start()
 
+        # Telemetry
+        self.telemetry_mailbox = LatestSnapshotMailbox()
+        self.telemetry_collector = TieredPsutilCollector(
+            self.telemetry_mailbox,
+            on_snapshot=self._on_telemetry_snapshot,
+        )
+        self.telemetry_collector.start()
+
+    def _on_telemetry_snapshot(self, snapshot: TelemetrySnapshot):
+        cpu = snapshot.cpu.total_percent
+        if cpu is not None:
+            self.status_header.set_cpu_text(f"CPU: {cpu:.1f}%")
+
+        mem = snapshot.memory
+        if mem.virtual_percent is not None and mem.virtual_used_bytes is not None:
+            used_gib = mem.virtual_used_bytes / (1024 ** 3)
+            total_gib = (mem.virtual_total_bytes or 0) / (1024 ** 3)
+            self.status_header.set_memory_text(
+                f"MEM: {used_gib:.1f}/{total_gib:.1f} GiB ({mem.virtual_percent:.0f}%)"
+            )
+
+        if snapshot.sensors.max_temp_c is not None:
+            self.status_header.set_core_temp(f"CORE TEMP: {snapshot.sensors.max_temp_c:.1f}°C")
+
     def _flash_red(self):
-        """Flash the whole window red and play an alert sound."""
         if self.audio is not None:
             self.audio.play("alert")
 
@@ -135,7 +164,7 @@ class LcarsMainWindow(QMainWindow):
             self.setStyleSheet("background-color: #FF0000;")
             if central is not None:
                 central.setStyleSheet("background-color: #FF0000;")
-            
+
             def turn_off():
                 self.setStyleSheet(original)
                 if central is not None:
@@ -189,3 +218,7 @@ class LcarsMainWindow(QMainWindow):
         self.stack.setCurrentIndex(3)
         print("About clicked")
 
+    def closeEvent(self, event):
+        if hasattr(self, "telemetry_collector"):
+            self.telemetry_collector.stop()
+        super().closeEvent(event)
