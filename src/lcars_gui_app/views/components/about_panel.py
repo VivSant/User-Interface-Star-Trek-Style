@@ -24,10 +24,12 @@ class AboutPanel(QWidget):
 
         credits = QLabel(
             "Team Credits\n\n"
-            "VivSant — Lead Developer\n"
-            "Team Member 2 — UI / Layout\n"
-            "Team Member 3 — Telemetry\n"
-            "Team Member 4 — Audio & Settings\n\n"
+            "Team Lead — Samuel George\n"
+            "Business Analyst — Cayne Clark\n"
+            "Programming Lead — Isaac Breen\n"
+            "Configuration manager — Vivian Santiago\n"
+            "Test Engineer — Alexsis Smith\n"
+            "Documentation — Jackie Perdomo\n\n"
             "Built with PySide6"
         )
         credits.setStyleSheet("color: #E8E8F0; font-size: 16px;")
