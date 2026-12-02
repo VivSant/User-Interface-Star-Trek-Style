@@ -26,6 +26,9 @@ class LcarsMainWindow(QMainWindow):
         viewmodel: TelemetryViewModel,
         panel_grid: LcarsPanelGrid | None = None,
         audio_engine=None,
+        explorer_panel=None,
+        settings_panel=None,
+        about_panel=None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -73,8 +76,19 @@ class LcarsMainWindow(QMainWindow):
         nav_layout.addStretch()
 
         middle.addLayout(nav_layout)
-        middle.addWidget(self.outer_shell, stretch=1)
 
+        from PySide6.QtWidgets import QStackedWidget
+        self.stack = QStackedWidget()
+        self.stack.addWidget(QWidget())
+
+        if explorer_panel:
+            self.stack.addWidget(explorer_panel)
+        if settings_panel:
+            self.stack.addWidget(settings_panel)
+        if about_panel:
+            self.stack.addWidget(about_panel)
+
+        middle.addWidget(self.outer_shell, stretch=1)
         host_layout.addLayout(middle, stretch=1)
 
         # Bottom bar

@@ -8,6 +8,7 @@ from lcars_gui_app.core.audio_engine import AudioEngine
 from lcars_gui_app.viewmodels.telemetry_vm import TelemetryViewModel
 from lcars_gui_app.views.components.file_explorer import FileExplorerPanel
 from lcars_gui_app.views.components.settings_panel import SettingsPanel
+from lcars_gui_app.views.components.about_panel import AboutPanel
 from lcars_gui_app.views.layout_tokens import LCARS_QSS
 from lcars_gui_app.views.main_window import LcarsMainWindow
 from lcars_gui_app.views.panel_container import LcarsPanelContainer
@@ -36,13 +37,21 @@ def main() -> int:
 
     explorer_panel = LcarsPanelContainer("FILE EXPLORER", panel_grid)
     explorer_panel.add_body_widget(FileExplorerPanel())
-    panel_grid.add_panel(explorer_panel)
 
     settings_panel = LcarsPanelContainer("SYSTEM SETTINGS", panel_grid)
     settings_panel.add_body_widget(SettingsPanel(audio_engine=audio))
-    panel_grid.add_panel(settings_panel)
 
-    window = LcarsMainWindow(viewmodel, panel_grid=panel_grid, audio_engine=audio)
+    about_panel = LcarsPanelContainer("ABOUT", panel_grid)
+    about_panel.add_body_widget(AboutPanel())
+
+    window = LcarsMainWindow(
+        viewmodel,
+        panel_grid=panel_grid,
+        audio_engine=audio,
+        explorer_panel=explorer_panel,
+        settings_panel=settings_panel,
+        about_panel=about_panel,
+    )
     window.show()
 
     return app.exec()
