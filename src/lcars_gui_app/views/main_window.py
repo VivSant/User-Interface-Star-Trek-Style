@@ -63,11 +63,13 @@ class LcarsMainWindow(QMainWindow):
         self.btn_devices = NavButton("Devices", "#E8E8F0")
         self.btn_network = NavButton("Network\nOptions", "#FFCC99")
         self.btn_settings = NavButton("Settings", "#FF9933")
+        self.btn_about = NavButton("About", "#6B4C6B")
 
         nav_layout.addWidget(self.btn_file)
         nav_layout.addWidget(self.btn_devices)
         nav_layout.addWidget(self.btn_network)
         nav_layout.addWidget(self.btn_settings)
+        nav_layout.addWidget(self.btn_about)
         nav_layout.addStretch()
 
         middle.addLayout(nav_layout)
@@ -87,6 +89,7 @@ class LcarsMainWindow(QMainWindow):
         self.btn_devices.clicked.connect(self._on_devices_clicked)
         self.btn_network.clicked.connect(self._on_network_clicked)
         self.btn_settings.clicked.connect(self._on_settings_clicked)
+        self.btn_about.clicked.connect(self._on_about_clicked)
 
         # Shell / tier logic
         self.outer_shell.tier_changed.connect(self._on_layout_tier_changed)
@@ -150,16 +153,22 @@ class LcarsMainWindow(QMainWindow):
         print("File Manager clicked")
 
     def _on_devices_clicked(self):
-            if self.audio is not None:
-                self.audio.play("space-coin")
-            print("Devices clicked")
+        if self.audio is not None:
+            self.audio.play("space-coin")
+        print("Devices clicked")
 
     def _on_network_clicked(self):
-                if self.audio is not None:
-                    self.audio.play("space-coin")
-                print("Network Options clicked")
+        if self.audio is not None:
+            self.audio.play("space-coin")
+        print("Network Options clicked")
 
     def _on_settings_clicked(self):
-                    if self.audio is not None:
-                        self.audio.play("space-coin")
-                    print("Settings clicked")
+        if self.audio is not None:
+            self.audio.play("space-coin")
+        print("Settings clicked")
+
+    def _on_about_clicked(self):
+        if slef.audio is not None:
+            self.audio.play("space-coin")
+        print("About clicked")
+

@@ -112,25 +112,6 @@ class SettingsPanel(QWidget):
 
         layout.addLayout(row)
 
-        # About button
-        about_btn = QPushButton("ABOUT")
-        about_btn.setFixedHeight(40)
-        about_btn.setStyleSheet("""
-            QPushButton {
-                background-color: #6B4C6B;
-                color: white;
-                font-weight: bold;
-                border-radius: 4px;
-            }
-            QPushButton:hover {
-                background-color: #8B6B8B;
-            }
-        """)
-        about_btn.clicked.connect(self._show_about)
-        layout.addWidget(about_btn)
-
-        layout.addStretch()
-
     def _populate_devices(self):
         self.device_combo.clear()
         devices = QMediaDevices.audioOutputs()
