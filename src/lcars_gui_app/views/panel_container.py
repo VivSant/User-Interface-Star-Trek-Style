@@ -33,7 +33,7 @@ class _PanelTitleLabel(QLabel):
         super().__init__(parent)
         self._full_text = text
         self.setMinimumWidth(0)
-        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMinimumHeight(CONTROL_MIN_HEIGHT)
         font = self.font()
         font.setPointSize(FONT_SIZE_HEADER)
@@ -63,15 +63,8 @@ class _PanelTitleLabel(QLabel):
 
     def _refresh_text(self) -> None:
         """Truncate title text with right-side ellipsis to fit available width."""
-        available_width = max(self.width(), 0)
-        metrics = QFontMetrics(self.font())
-        super().setText(
-            metrics.elidedText(
-                self._full_text, Qt.TextElideMode.ElideRight, available_width
-            )
-        )
-
-
+        super().setText(self._full_text)
+        
 class LcarsPanelContainer(QFrame):
     """Modular LCARS panel frame with isolated scrolling and overflow guardrails.
 
