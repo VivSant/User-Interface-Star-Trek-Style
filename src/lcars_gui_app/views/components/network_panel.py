@@ -15,7 +15,11 @@ from lcars_gui_app.models.network import (
     set_wifi_enabled,
 )
 from lcars_gui_app.models.telemetry import TelemetrySnapshot
-from lcars_gui_app.views.components.lcars_sections import LcarsMeter, SectionedPanel
+from lcars_gui_app.views.components.lcars_sections import (
+    LcarsMeter,
+    SectionedPanel,
+    align_meters,
+)
 from lcars_gui_app.views.formatting import format_rate
 from lcars_gui_app.views.layout_tokens import LCARS_AMBER, LCARS_GOLD, LCARS_LAVENDER
 
@@ -153,6 +157,7 @@ class NetworkPanel(SectionedPanel):
         self._upload_meter.set_reading(
             None if tx is None else tx / self._peak_tx * 100.0, format_rate(tx)
         )
+        align_meters((self._download_meter, self._upload_meter))
         active = ", ".join(network.active_interfaces) or "NONE"
         self._traffic_info.setText(f"ACTIVE: {active}")
 

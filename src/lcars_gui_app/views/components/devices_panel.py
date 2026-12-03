@@ -5,7 +5,11 @@ from collections.abc import Iterable
 from PySide6.QtWidgets import QGridLayout, QVBoxLayout, QWidget
 
 from lcars_gui_app.models.telemetry import StorageMountTelemetry, TelemetrySnapshot
-from lcars_gui_app.views.components.lcars_sections import LcarsMeter, SectionedPanel
+from lcars_gui_app.views.components.lcars_sections import (
+    LcarsMeter,
+    SectionedPanel,
+    align_meters,
+)
 from lcars_gui_app.views.formatting import (
     format_rate,
     format_uptime,
@@ -127,6 +131,7 @@ class DevicesPanel(SectionedPanel):
             self._mount_meters[drive.mountpoint].set_reading(
                 drive.percent, format_used_total(drive.used_bytes, drive.total_bytes)
             )
+        align_meters(self._mount_meters.values())
 
     def _update_processor(self, snapshot: TelemetrySnapshot) -> None:
         """Show clock speed, load averages and one meter per core."""
@@ -150,6 +155,7 @@ class DevicesPanel(SectionedPanel):
 
         for meter, percent in zip(self._core_meters, cpu.per_core_percent):
             meter.set_reading(percent, f"{percent:.0f}%")
+        align_meters(self._core_meters)
 
     def _update_memory(self, snapshot: TelemetrySnapshot) -> None:
         """Show RAM and swap use."""
@@ -165,6 +171,7 @@ class DevicesPanel(SectionedPanel):
             )
         else:
             self._swap_meter.set_reading(None, "NO SWAP")
+        align_meters((self._ram_meter, self._swap_meter))
 
     def _update_power(self, snapshot: TelemetrySnapshot) -> None:
         """Show battery level (if any), power source and uptime."""

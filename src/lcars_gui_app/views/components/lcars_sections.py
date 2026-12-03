@@ -1,5 +1,8 @@
 """Shared LCARS building blocks for pages split into browsable sections."""
 
+from collections.abc import Iterable
+
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QButtonGroup,
     QHBoxLayout,
@@ -14,6 +17,12 @@ from PySide6.QtWidgets import (
 from lcars_gui_app.views.formatting import usage_level
 from lcars_gui_app.views.layout_tokens import LCARS_AMBER, LCARS_GOLD, LCARS_LAVENDER
 
+# Sizes at the 1280x720 design size; UiScaler grows them with the window
+METER_FONT_PX = 18
+METER_BAR_PX = 22
+INFO_FONT_PX = 18
+BUTTON_FONT_PX = 16
+ROW_SPACING_PX = 12
 LEVEL_COLORS = {
     "normal": LCARS_AMBER,
     "warning": LCARS_GOLD,
@@ -23,11 +32,11 @@ SECTION_BUTTON_QSS = f"""
     QPushButton {{
         background: {LCARS_LAVENDER};
         color: #000000;
-        font-size: 14px;
+        font-size: {BUTTON_FONT_PX}px;
         font-weight: bold;
         border: none;
-        border-radius: 14px;
-        padding: 6px 18px;
+        border-radius: 16px;
+        padding: 8px 22px;
     }}
     QPushButton:hover:!checked {{
         background: {LCARS_GOLD};
@@ -52,22 +61,28 @@ class LcarsMeter(QWidget):
         self._level: str | None = None
 
         self._name = QLabel(name)
-        self._name.setMinimumWidth(90)
+
         self._name.setStyleSheet(
-            f"color: {LCARS_LAVENDER}; font-size: 14px; font-weight: bold;"
+            f"color: {LCARS_LAVENDER}; font-size: {METER_FONT_PX}px; font-weight: bold;"
         )
 
         self._bar = QProgressBar()
         self._bar.setRange(0, 1000)
         self._bar.setTextVisible(False)
-        self._bar.setFixedHeight(14)
+        self._bar.setFixedHeight(METER_BAR_PX)
 
         self._value = QLabel("--")
-        self._value.setStyleSheet(f"color: {LCARS_AMBER}; font-size: 14px;")
+        self._value.setStyleSheet(
+            f"color: {LCARS_AMBER}; font-size: {METER_FONT_PX}px;"
+        )
+        # Right-aligned so the numbers' last digits line up down the column
+        self._value.setAlignment(
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
 
         row = QHBoxLayout(self)
-        row.setContentsMargins(0, 2, 0, 2)
-        row.setSpacing(10)
+        row.setContentsMargins(0, 4, 0, 4)
+        row.setSpacing(14)
         row.addWidget(self._name)
         row.addWidget(self._bar, stretch=1)
         row.addWidget(self._value)
@@ -91,6 +106,24 @@ class LcarsMeter(QWidget):
         else:
             self._apply_level(usage_level(percent))
 
+    def column_hints(self) -> tuple[int, int]:
+        """Return the widths the name and value texts need right now.
+
+        Returns:
+            (name width, value width) in pixels.
+        """
+        return self._name.sizeHint().width(), self._value.sizeHint().width()
+
+    def set_column_widths(self, name_width: int, value_width: int) -> None:
+        """Reserve room for the name and value so bars in a group line up.
+
+        Args:
+            name_width: Minimum width of the name column.
+            value_width: Minimum width of the value column.
+        """
+        self._name.setMinimumWidth(name_width)
+        self._value.setMinimumWidth(value_width)
+
     def _apply_level(self, level: str) -> None:
         """Recolor the bar, only when its level actually changes.
 
@@ -102,10 +135,29 @@ class LcarsMeter(QWidget):
         self._level = level
         self._bar.setStyleSheet(
             "QProgressBar { background: #222222; border: none;"
-            " border-radius: 7px; }"
+            f" border-radius: {METER_BAR_PX // 2}px; }}"
             f"QProgressBar::chunk {{ background: {LEVEL_COLORS[level]};"
-            " border-radius: 7px; }"
+            f" border-radius: {METER_BAR_PX // 2}px; }}"
         )
+
+
+def align_meters(meters: Iterable[LcarsMeter]) -> None:
+    """Give a group of meters the same name and value widths.
+
+    Without this, each bar starts where its own name ends, so a long name like
+    "/run/media/usb" pushes its bar right of the others. Call it after updating
+    the readings, since value texts change width as numbers change.
+
+    Args:
+        meters: Meters shown together, e.g. all storage rows.
+    """
+    meters = list(meters)
+    if not meters:
+        return
+    name_width = max(meter.column_hints()[0] for meter in meters)
+    value_width = max(meter.column_hints()[1] for meter in meters)
+    for meter in meters:
+        meter.set_column_widths(name_width, value_width)
 
 
 class SectionedPanel(QWidget):
