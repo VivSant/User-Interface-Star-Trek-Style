@@ -50,7 +50,7 @@ class _ReadoutResizeObserver(QObject):
 
         self._target.installEventFilter(self)
 
-    def eventfilter(self, watched: QObject, event: QEvent) -> bool:
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
         """Capture Resize and LayoutRequest events on the observed widget.
 
         Args:

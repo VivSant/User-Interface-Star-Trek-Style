@@ -137,7 +137,7 @@ class LcarsOuterShell(QWidget):
         self._grid.addWidget(self._content_host, 1, 1)
         self._grid.addWidget(self._bottom_rail, 2, 0, 1, 2)
 
-    def resizeevent(self, event: QResizeEvent) -> None:
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802
         """Handle outer window/shell resize events and schedule tier evaluation.
 
         Args:

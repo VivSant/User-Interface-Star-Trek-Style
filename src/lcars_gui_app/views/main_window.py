@@ -2,27 +2,35 @@
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
-    QMainWindow,
-    QVBoxLayout,
     QHBoxLayout,
-    QWidget,
+    QMainWindow,
     QStackedWidget,
+    QVBoxLayout,
+    QWidget,
 )
 
-from lcars_gui_app.views.components.nav_button import NavButton
+from lcars_gui_app.core.boot_sequence import BootSequence
+from lcars_gui_app.models.telemetry import (
+    LatestSnapshotMailbox,
+    TelemetrySnapshot,
+    TieredPsutilCollector,
+)
+from lcars_gui_app.viewmodels.telemetry_vm import TelemetryViewModel
 from lcars_gui_app.views.components.bottom_bar import BottomBar
 from lcars_gui_app.views.components.dashboard import Dashboard
-from lcars_gui_app.viewmodels.telemetry_vm import TelemetryViewModel
-from lcars_gui_app.views.layout_tokens import GAP_COMPACT, LCARS_BG, LayoutTier
+from lcars_gui_app.views.components.nav_button import NavButton
+from lcars_gui_app.views.layout_tokens import (
+    DESIGN_HEIGHT,
+    DESIGN_WIDTH,
+    GAP_COMPACT,
+    LCARS_BG,
+    UI_SCALE_MIN,
+    LayoutTier,
+)
 from lcars_gui_app.views.outer_shell import LcarsOuterShell
 from lcars_gui_app.views.panel_grid import LcarsPanelGrid
 from lcars_gui_app.views.status_header import LcarsStatusHeader
-from lcars_gui_app.core.boot_sequence import BootSequence
-from lcars_gui_app.models.telemetry import (
-    TieredPsutilCollector,
-    LatestSnapshotMailbox,
-    TelemetrySnapshot,
-)
+from lcars_gui_app.views.ui_scale import UiScaler
 
 
 class LcarsMainWindow(QMainWindow):
@@ -38,6 +46,7 @@ class LcarsMainWindow(QMainWindow):
         about_panel=None,
         parent: QWidget | None = None,
     ) -> None:
+        """Initialize the main LCARS window with telemetry and panels."""
         super().__init__(parent)
         self.setWindowTitle("LCARS Main Terminal")
         self.setStyleSheet(f"background-color: {LCARS_BG};")
@@ -86,13 +95,13 @@ class LcarsMainWindow(QMainWindow):
 
         # Stacked panels
         self.stack = QStackedWidget()
-        self.stack.addWidget(Dashboard())          # index 0 = animated dashboard
+        self.stack.addWidget(Dashboard())  # index 0 = animated dashboard
         if explorer_panel:
-            self.stack.addWidget(explorer_panel)   # index 1
+            self.stack.addWidget(explorer_panel)  # index 1
         if settings_panel:
-            self.stack.addWidget(settings_panel)   # index 2
+            self.stack.addWidget(settings_panel)  # index 2
         if about_panel:
-            self.stack.addWidget(about_panel)      # index 3
+            self.stack.addWidget(about_panel)  # index 3
 
         middle.addWidget(self.stack, stretch=1)
         host_layout.addLayout(middle, stretch=1)
@@ -104,6 +113,11 @@ class LcarsMainWindow(QMainWindow):
 
         self.setCentralWidget(host)
 
+        # UI scaling
+        self.setMinimumSize(
+            round(DESIGN_WIDTH * UI_SCALE_MIN), round(DESIGN_HEIGHT * UI_SCALE_MIN)
+        )
+        self.ui_scaler = UiScaler(self)
         # Navigation connections
         self.btn_file.clicked.connect(self._on_file_clicked)
         self.btn_devices.clicked.connect(self._on_devices_clicked)
@@ -138,14 +152,16 @@ class LcarsMainWindow(QMainWindow):
 
         mem = snapshot.memory
         if mem.virtual_percent is not None and mem.virtual_used_bytes is not None:
-            used_gib = mem.virtual_used_bytes / (1024 ** 3)
-            total_gib = (mem.virtual_total_bytes or 0) / (1024 ** 3)
+            used_gib = mem.virtual_used_bytes / (1024**3)
+            total_gib = (mem.virtual_total_bytes or 0) / (1024**3)
             self.status_header.set_memory_text(
                 f"MEM: {used_gib:.1f}/{total_gib:.1f} GiB ({mem.virtual_percent:.0f}%)"
             )
 
         if snapshot.sensors.max_temp_c is not None:
-            self.status_header.set_core_temp(f"CORE TEMP: {snapshot.sensors.max_temp_c:.1f}°C")
+            self.status_header.set_core_temp(
+                f"CORE TEMP: {snapshot.sensors.max_temp_c:.1f}°C"
+            )
 
     def _flash_red(self):
         if self.audio is not None:
@@ -219,7 +235,8 @@ class LcarsMainWindow(QMainWindow):
         self.stack.setCurrentIndex(3)
         print("About clicked")
 
-    def closeEvent(self, event):
+    def closeEvent(self, event):  # noqa: N802
+        """Handle window close event and stop telemetry collection."""
         if hasattr(self, "telemetry_collector"):
             self.telemetry_collector.stop()
         super().closeEvent(event)
