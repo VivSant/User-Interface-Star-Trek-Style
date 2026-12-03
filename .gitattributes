@@ -12,6 +12,10 @@
 *.woff binary
 *.otf binary
 *.woff2 binary
+# binary audio --prevents eol=lf corruption
+*.wav binary
+*.mp3 binary
+*.ogg binary
 
 
 # This was built by referencing Kivy a popular open-source Python GUI framework.
