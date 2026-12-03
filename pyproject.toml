@@ -9,6 +9,7 @@ description = "Star Trek LCARS-style desktop GUI"
 requires-python = ">=3.11"
 dependencies = [
   "Pyside6",
+  "psutil"
 ]
 
 [project.optional-dependencies]
