@@ -1,22 +1,25 @@
 """Bottom bar with POWER button, live telemetry readouts and release number."""
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 
 from lcars_gui_app import __version__
 from lcars_gui_app.views.layout_tokens import LCARS_AMBER, LCARS_GOLD
 
 READOUT_BG = "#6B4C6B"
+POWER_CONFIRM_MS = 4000  # time allowed for the confirming second press (4 seconds)
 
 
 class BottomBar(QWidget):
     """LCARS footer: POWER, CORE TEMP / CPU / MEM readouts, release number.
 
     Attributes:
-        power_clicked: Emitted when the POWER button is pressed.
+        power_armed: Emitted when the user presses the POWER button once.
+        power_confirmed: Emitted when the user confirms with a second press.
     """
 
-    power_clicked = Signal()
+    power_armed = Signal()
+    power_confirmed = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Build the bar.
@@ -45,10 +48,20 @@ class BottomBar(QWidget):
             QPushButton:hover {
                 color: #FF6666;
             }
+            QPushButton[armed="true"] {
+                color: #FFCC00;
+            }
         """)
-        self.power_btn.clicked.connect(self.power_clicked.emit)
+        self.power_btn.clicked.connect(self._on_power_pressed)
 
-        # Readouts replace the old "Misc" block, on the same purple background
+        # A first press arms POWER; it disarms itself if not confirmed in time
+        self._power_armed = False
+        self._power_timer = QTimer(self)
+        self._power_timer.setSingleShot(True)
+        self._power_timer.setInterval(POWER_CONFIRM_MS)
+        self._power_timer.timeout.connect(self._disarm_power)
+
+        # Readouts replace the old "Misc" block
         readouts = QWidget()
         readouts.setStyleSheet(f"background: {READOUT_BG};")
         readout_row = QHBoxLayout(readouts)
@@ -120,6 +133,34 @@ class BottomBar(QWidget):
             text: Formatted readout, e.g. "MEM: 8.0/31.1 GiB (26%)".
         """
         self._memory_label.setText(text)
+
+    def _on_power_pressed(self) -> None:
+        """First press asks for confirmation; a second press powers off."""
+        if self._power_armed:
+            self._disarm_power()
+            self.power_confirmed.emit()
+            return
+        self._set_power_armed(True)
+        self._power_timer.start()
+        self.power_armed.emit()
+
+    def _disarm_power(self) -> None:
+        """Cancel a pending power-off and restore the POWER button."""
+        self._power_timer.stop()
+        self._set_power_armed(False)
+
+    def _set_power_armed(self, armed: bool) -> None:
+        """Switch the POWER button between its normal and confirm looks.
+
+        Args:
+            armed: True while waiting for the confirming second press.
+        """
+        self._power_armed = armed
+        self.power_btn.setText("CONFIRM?" if armed else "POWER")
+        self.power_btn.setProperty("armed", armed)
+        # Re-apply the stylesheet so the [armed="true"] rule takes effect
+        self.power_btn.style().unpolish(self.power_btn)
+        self.power_btn.style().polish(self.power_btn)
 
     def _make_readout(self, text: str) -> QLabel:
         """Create one centered readout label.
