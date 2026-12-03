@@ -85,7 +85,7 @@ class AudioEngine(QObject):
         super().__init__(parent)
         self._effects: dict[str, _Sound] = {}
         self._master_volume = 1.0
-        self.muted = False
+        self._muted = False
         self._sounds_dir = SOUNDS_DIR
 
         self._preferred_name = preferred_output or os.environ.get(AUDIO_OUTPUT_ENV_VAR)
@@ -178,6 +178,7 @@ class AudioEngine(QObject):
         sound = self._effects.get(name)
         if sound is not None:
             # Restart from the beginning so fast repeated clicks stay clean
+            self._apply_volume(sound)  # stream may be new: set volume every time
             sound.player.setPosition(0)
             sound.player.play()
         else:
@@ -236,7 +237,7 @@ class AudioEngine(QObject):
         Args:
         sound: Loaded sound to update.
         """
-        gain = 0.0 if self.muted else slider_to_gain(self._master_volume)
+        gain = 0.0 if self._muted else slider_to_gain(self._master_volume)
         sound.output.setVolume(sound.base_volume * gain)
 
     def is_loaded(self, name: str) -> bool:
