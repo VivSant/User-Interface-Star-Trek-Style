@@ -154,9 +154,7 @@ class SettingsPanel(QWidget):
         self._volume = value / 100.0
         self.volume_value.setText(f"{value}%")
         if self.audio is not None:
-            for name in ["click", "boot_1", "power", "alert"]:
-                if self.audio.is_loaded(name):
-                    self.audio.set_volume(name, self._volume)
+            self.audio.set_master_volume(self._volume)
 
     def _on_device_changed(self, index):
         device = self.device_combo.itemData(index)

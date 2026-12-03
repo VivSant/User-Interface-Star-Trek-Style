@@ -12,6 +12,24 @@ from lcars_gui_app.paths import SOUNDS_DIR
 AUDIO_OUTPUT_ENV_VAR = "LCARS_AUDIO_OUTPUT"
 
 
+def slider_to_gain(position: float) -> float:
+    """Convert a volume slider position into an audio output gain.
+
+    QAudioOutput.setVolume() is linear, but hearing is roughly logarithmic:
+    on a linear scale 50% still sounds almost as loud as 100%, so a slider
+    seems to do nothing until it is near the bottom. Cubing the position (the
+    same curve PulseAudio uses for its sliders) makes each step sound even.
+
+    Args:
+    position: Slider position from 0.0 (silent) to 1.0 (full volume).
+
+    Returns:
+    Linear gain from 0.0 to 1.0 for QAudioOutput.setVolume().
+    """
+    clamped = max(0.0, min(1.0, position))
+    return clamped**3
+
+
 class _Sound:
     """One loaded sound: a media player wired to its own audio output.
 
@@ -31,6 +49,7 @@ class _Sound:
         self.player = QMediaPlayer(parent)
         self.player.setAudioOutput(self.output)
         self.player.setSource(QUrl.fromLocalFile(str(path)))
+        self.base_volume = 1.0
 
 
 class AudioEngine(QObject):
@@ -65,6 +84,7 @@ class AudioEngine(QObject):
         """
         super().__init__(parent)
         self._effects: dict[str, _Sound] = {}
+        self._master_volume = 1.0
         self._sounds_dir = SOUNDS_DIR
 
         self._preferred_name = preferred_output or os.environ.get(AUDIO_OUTPUT_ENV_VAR)
@@ -133,7 +153,7 @@ class AudioEngine(QObject):
 
         Args:
             name: Key used later with ``play``.
-            filename: File name lcars_gui_app/assets/sounds/.
+            filename: File name in lcars_gui_app/assets/sounds/.
             volume: Playback volume from 0.0 to 1.0.
         """
         path = self._sounds_dir / filename
@@ -143,7 +163,8 @@ class AudioEngine(QObject):
             return
 
         sound = _Sound(path, self._current_device, self)
-        sound.output.setVolume(max(0.0, min(1.0, volume)))
+        sound.base_volume = max(0.0, min(1.0, volume))
+        self._apply_volume(sound)
 
         self._effects[name] = sound
 
@@ -180,12 +201,42 @@ class AudioEngine(QObject):
         """
         sound = self._effects.get(name)
         if sound is not None:
-            sound.output.setVolume(max(0.0, min(1.0, volume)))
+            sound.base_volume = max(0.0, min(1.0, volume))
+            self._apply_volume(sound)
+
+    def master_volume(self) -> float:
+        """Return the master volume slider position (0.0 to 1.0)."""
+        return self._master_volume
+
+    def set_master_volume(self, position: float) -> None:
+        """Set the volume of every sound, including ones loaded later.
+
+        Args:
+        self: The AudioEngine instance.
+        position: Volume slider position from 0.0 (silent) to 1.0 (full).
+        """
+        self._master_volume = max(0.0, min(1.0, position))
+        for sound in self._effects.values():
+            self._apply_volume(sound)
+
+    def _apply_volume(self, sound: _Sound) -> None:
+        """Push a sound's combined level to its audio output.
+
+        Args:
+        self: The AudioEngine instance.
+        sound: Loaded sound to update.
+        """
+        sound.output.setVolume(sound.base_volume * slider_to_gain(self._master_volume))
+        print(
+            f"[AudioEngine] master={self._master_volume:.2f} "
+            f"-> output volume {sound.output.volume():.3f}"
+        )
 
     def is_loaded(self, name: str) -> bool:
         """Check if a sound is loaded.
 
         Args:
+            self: The AudioEngine instance.
             name: Key to look up.
 
         Returns:
@@ -197,6 +248,7 @@ class AudioEngine(QObject):
         """Return the first output whose description contains the text.
 
         Args:
+            self: The AudioEngine instance.
             name_fragment: Case-insensitive text to search for.
 
         Returns:
@@ -230,6 +282,7 @@ class AudioEngine(QObject):
         """Move every loaded sound to the given output device.
 
         Args:
+            self: The AudioEngine instance.
             device: Output device to use.
         """
         self._current_device = device
