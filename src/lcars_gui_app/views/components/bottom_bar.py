@@ -3,6 +3,7 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 
+from lcars_gui_app import __version__
 from lcars_gui_app.views.layout_tokens import LCARS_AMBER, LCARS_GOLD
 
 READOUT_BG = "#6B4C6B"
@@ -60,7 +61,7 @@ class BottomBar(QWidget):
         for label in (self._core_temp_label, self._cpu_label, self._memory_label):
             readout_row.addWidget(label, stretch=1)
 
-        release = QLabel("Release NUMBER")
+        release = QLabel(f"Release Version: {__version__}")
         release.setAlignment(Qt.AlignmentFlag.AlignCenter)
         release.setStyleSheet(
             "background:#8B6B8B; color:white; font-weight:bold; padding:8px;"

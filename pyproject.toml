@@ -45,6 +45,9 @@ ignore = []
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
 
 # This was built by referencing FastAPI's pyproject.toml.
 # Find it here: https://github.com/fastapi/fastapi/blob/master/pyproject.toml
