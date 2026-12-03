@@ -12,6 +12,9 @@ dependencies = [
   "psutil>=5.9",
 ]
 
+[project.scripts]
+lcars = "lcars_gui_app.main:main"
+
 [project.optional-dependencies]
 dev = [
   "pytest",
@@ -19,7 +22,9 @@ dev = [
   "black",
   "ruff",
   "pre-commit",
+  "pyinstaller>=6.10"
 ]
+
 
 [tool.setuptools.packages.find]
 where = ["src"]

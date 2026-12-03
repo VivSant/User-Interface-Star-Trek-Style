@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LCARS
+Comment=Star Trek LCARS-style desktop interface
+Exec=lcars
+Icon=lcars
+Categories=Utility;
+Terminal=false
