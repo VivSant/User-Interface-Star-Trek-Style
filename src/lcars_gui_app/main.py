@@ -45,7 +45,7 @@ def main() -> int:
     settings_panel.add_body_widget(SettingsPanel(audio_engine=audio, settings=settings))
 
     about_panel = LcarsPanelContainer("ABOUT", panel_grid)
-    about_panel.add_body_widget(AboutPanel())
+    about_panel.add_body_widget(AboutPanel(), stretch=1)
 
     devices_view = DevicesPanel()
     devices_panel = LcarsPanelContainer("DEVICES", panel_grid)
