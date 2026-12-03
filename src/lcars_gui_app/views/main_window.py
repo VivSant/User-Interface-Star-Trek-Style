@@ -138,30 +138,25 @@ class LcarsMainWindow(QMainWindow):
             self.boot.start()
 
         # Telemetry
+        self.latest_telemetry: TelemetrySnapshot | None = None
         self.telemetry_mailbox = LatestSnapshotMailbox()
-        self.telemetry_collector = TieredPsutilCollector(
-            self.telemetry_mailbox,
-            on_snapshot=self._on_telemetry_snapshot,
-        )
+        self.telemetry_collector = TieredPsutilCollector(self.telemetry_mailbox)
         self.telemetry_collector.start()
 
-    def _on_telemetry_snapshot(self, snapshot: TelemetrySnapshot):
-        cpu = snapshot.cpu.total_percent
-        if cpu is not None:
-            self.status_header.set_cpu_text(f"CPU: {cpu:.1f}%")
+        self._telemetry_timer = QTimer(self)
+        self._telemetry_timer.setInterval(500)
+        self._telemetry_timer.timeout.connect(self._drain_telemetry)
+        self._telemetry_timer.start()
 
-        mem = snapshot.memory
-        if mem.virtual_percent is not None and mem.virtual_used_bytes is not None:
-            used_gib = mem.virtual_used_bytes / (1024**3)
-            total_gib = (mem.virtual_total_bytes or 0) / (1024**3)
-            self.status_header.set_memory_text(
-                f"MEM: {used_gib:.1f}/{total_gib:.1f} GiB ({mem.virtual_percent:.0f}%)"
-            )
+    def _drain_telemetry(self) -> None:
+        """Keep the newest collector snapshot for pages that need it.
 
-        if snapshot.sensors.max_temp_c is not None:
-            self.status_header.set_core_temp(
-                f"CORE TEMP: {snapshot.sensors.max_temp_c:.1f}°C"
-            )
+        The header readouts come from TelemetryViewModel alone, so each label
+        has exactly one source.
+        """
+        snapshot = self.telemetry_mailbox.consume()
+        if snapshot is not None:
+            self.latest_telemetry = snapshot
 
     def _flash_red(self):
         if self.audio is not None:
