@@ -4,6 +4,7 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 
+from lcars_gui_app.core.app_settings import START_FULLSCREEN, AppSettings
 from lcars_gui_app.core.audio_engine import AudioEngine
 from lcars_gui_app.viewmodels.telemetry_vm import TelemetryViewModel
 from lcars_gui_app.views.components.about_panel import AboutPanel
@@ -33,7 +34,7 @@ def main() -> int:
     audio.load("power", "power.wav")
     audio.load("alert", "alert.wav")
     audio.load("space-coin", "space-coin.wav")
-
+    settings = AppSettings()
     viewmodel = TelemetryViewModel()
     panel_grid = LcarsPanelGrid()
 
@@ -41,7 +42,7 @@ def main() -> int:
     explorer_panel.add_body_widget(FileExplorerPanel())
 
     settings_panel = LcarsPanelContainer("SYSTEM SETTINGS", panel_grid)
-    settings_panel.add_body_widget(SettingsPanel(audio_engine=audio))
+    settings_panel.add_body_widget(SettingsPanel(audio_engine=audio, settings=settings))
 
     about_panel = LcarsPanelContainer("ABOUT", panel_grid)
     about_panel.add_body_widget(AboutPanel())
@@ -63,8 +64,12 @@ def main() -> int:
         about_panel=about_panel,
         devices_panel=devices_panel,
         network_panel=network_panel,
+        settings=settings,
     )
-    window.show()
+    if AppSettings().get(START_FULLSCREEN):
+        window.showFullScreen()
+    else:
+        window.show()
     window.telemetry_updated.connect(devices_view.update_snapshot)
     window.telemetry_updated.connect(network_view.update_snapshot)
     return app.exec()

@@ -56,6 +56,7 @@ class LcarsStatusHeader(QWidget):
         self.setObjectName("lcarsStatusHeader")
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._viewmodel_drives_clock = False
+        self._clock_format = "HH:mm:ss"
         self._viewmodel_drives_network = False
         self._last_network_status = ""
 
@@ -71,7 +72,7 @@ class LcarsStatusHeader(QWidget):
         self._condition_block = self._make_block("CONDITION: GREEN", "#33AA55")
         self._operator_block = self._make_block("Star Commander Morris", "#886688")
         self._clock_block = self._make_block(
-            QTime.currentTime().toString("HH:mm:ss"),
+            QTime.currentTime().toString(self._clock_format),
             LCARS_LAVENDER,
         )
 
@@ -157,7 +158,7 @@ class LcarsStatusHeader(QWidget):
 
     def _tick_clock(self) -> None:
         if not self._viewmodel_drives_clock:
-            self._clock_block.setText(QTime.currentTime().toString("HH:mm:ss"))
+            self._clock_block.setText(QTime.currentTime().toString(self._clock_format))
 
     def _refresh_network_status(self) -> None:
         if not self._viewmodel_drives_network:
@@ -198,6 +199,15 @@ class LcarsStatusHeader(QWidget):
     def set_operator_label(self, text: str) -> None:
         """Update the operator label block with the given text."""
         self._operator_block.setText(text)
+
+    def set_clock_format(self, fmt: str) -> None:
+        """Change how the clock block shows the time.
+
+        Args:
+            fmt: QTime format string, e.g. "HH:mm:ss" or "h:mm AP".
+        """
+        self._clock_format = fmt
+        self._tick_clock()
 
     def set_clock_text(self, text: str) -> None:
         """Update the clock block with the given text."""

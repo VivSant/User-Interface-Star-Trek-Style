@@ -85,6 +85,7 @@ class AudioEngine(QObject):
         super().__init__(parent)
         self._effects: dict[str, _Sound] = {}
         self._master_volume = 1.0
+        self.muted = False
         self._sounds_dir = SOUNDS_DIR
 
         self._preferred_name = preferred_output or os.environ.get(AUDIO_OUTPUT_ENV_VAR)
@@ -219,18 +220,24 @@ class AudioEngine(QObject):
         for sound in self._effects.values():
             self._apply_volume(sound)
 
+    def set_muted(self, muted: bool) -> None:
+        """Silence or restore every sound without losing the volume setting.
+
+        Args:
+            muted: True to silence all sounds.
+        """
+        self._muted = muted
+        for sound in self._effects.values():
+            self._apply_volume(sound)
+
     def _apply_volume(self, sound: _Sound) -> None:
         """Push a sound's combined level to its audio output.
 
         Args:
-        self: The AudioEngine instance.
         sound: Loaded sound to update.
         """
-        sound.output.setVolume(sound.base_volume * slider_to_gain(self._master_volume))
-        print(
-            f"[AudioEngine] master={self._master_volume:.2f} "
-            f"-> output volume {sound.output.volume():.3f}"
-        )
+        gain = 0.0 if self.muted else slider_to_gain(self._master_volume)
+        sound.output.setVolume(sound.base_volume * gain)
 
     def is_loaded(self, name: str) -> bool:
         """Check if a sound is loaded.

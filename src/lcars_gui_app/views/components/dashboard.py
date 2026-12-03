@@ -19,6 +19,17 @@ class RadarWidget(QWidget):
         self._timer.timeout.connect(self._tick)
         self._timer.start(50)
 
+    def set_animating(self, animating: bool) -> None:
+        """Start or pause the sweep animation.
+
+        Args:
+            animating: True to animate, False to freeze.
+        """
+        if animating:
+            self._timer.start(50)
+        else:
+            self._timer.stop()
+
     def _tick(self):
         self._angle = (self._angle + 4) % 360
         self.update()
@@ -55,6 +66,17 @@ class GraphWidget(QWidget):
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._tick)
         self._timer.start(200)
+
+    def set_animating(self, animating: bool) -> None:
+        """Start or pause the sweep animation.
+
+        Args:
+            animating: True to animate, False to freeze.
+        """
+        if animating:
+            self._timer.start(200)
+        else:
+            self._timer.stop()
 
     def _tick(self):
         self._points.pop(0)
@@ -99,7 +121,8 @@ class Dashboard(QWidget):
         )
         left_layout = QVBoxLayout(left)
         left_layout.addWidget(QLabel("VESSEL / SYSTEM STATUS"))
-        left_layout.addWidget(RadarWidget())
+        self._radar = RadarWidget()
+        left_layout.addWidget(self._radar)
         left_layout.addStretch()
 
         # Right panel
@@ -109,8 +132,18 @@ class Dashboard(QWidget):
         )
         right_layout = QVBoxLayout(right)
         right_layout.addWidget(QLabel("FLIGHT TELEMETRY"))
-        right_layout.addWidget(GraphWidget())
+        self._graph = GraphWidget()
+        right_layout.addWidget(self._graph)
         right_layout.addStretch()
 
         layout.addWidget(left, 1)
         layout.addWidget(right, 1)
+
+    def set_motion_enabled(self, enabled: bool) -> None:
+        """Run or pause the radar and graph animations (reduce motion).
+
+        Args:
+            enabled: True to animate, False to freeze both.
+        """
+        self._radar.set_animating(enabled)
+        self._graph.set_animating(enabled)
