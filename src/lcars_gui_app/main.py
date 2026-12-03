@@ -9,6 +9,7 @@ from lcars_gui_app.viewmodels.telemetry_vm import TelemetryViewModel
 from lcars_gui_app.views.components.about_panel import AboutPanel
 from lcars_gui_app.views.components.devices_panel import DevicesPanel
 from lcars_gui_app.views.components.file_explorer import FileExplorerPanel
+from lcars_gui_app.views.components.network_panel import NetworkPanel
 from lcars_gui_app.views.components.settings_panel import SettingsPanel
 from lcars_gui_app.views.layout_tokens import LCARS_QSS
 from lcars_gui_app.views.main_window import LcarsMainWindow
@@ -49,6 +50,10 @@ def main() -> int:
     devices_panel = LcarsPanelContainer("DEVICES", panel_grid)
     devices_panel.add_body_widget(devices_view)
 
+    network_view = NetworkPanel()
+    network_panel = LcarsPanelContainer("NETWORK OPTIONS", panel_grid)
+    network_panel.add_body_widget(network_view)
+
     window = LcarsMainWindow(
         viewmodel,
         panel_grid=panel_grid,
@@ -57,10 +62,11 @@ def main() -> int:
         settings_panel=settings_panel,
         about_panel=about_panel,
         devices_panel=devices_panel,
+        network_panel=network_panel,
     )
     window.show()
     window.telemetry_updated.connect(devices_view.update_snapshot)
-
+    window.telemetry_updated.connect(network_view.update_snapshot)
     return app.exec()
 
 
