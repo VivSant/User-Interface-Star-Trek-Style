@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QApplication
 from lcars_gui_app.core.audio_engine import AudioEngine
 from lcars_gui_app.viewmodels.telemetry_vm import TelemetryViewModel
 from lcars_gui_app.views.components.about_panel import AboutPanel
+from lcars_gui_app.views.components.devices_panel import DevicesPanel
 from lcars_gui_app.views.components.file_explorer import FileExplorerPanel
 from lcars_gui_app.views.components.settings_panel import SettingsPanel
 from lcars_gui_app.views.layout_tokens import LCARS_QSS
@@ -44,6 +45,10 @@ def main() -> int:
     about_panel = LcarsPanelContainer("ABOUT", panel_grid)
     about_panel.add_body_widget(AboutPanel())
 
+    devices_view = DevicesPanel()
+    devices_panel = LcarsPanelContainer("DEVICES", panel_grid)
+    devices_panel.add_body_widget(devices_view)
+
     window = LcarsMainWindow(
         viewmodel,
         panel_grid=panel_grid,
@@ -51,8 +56,10 @@ def main() -> int:
         explorer_panel=explorer_panel,
         settings_panel=settings_panel,
         about_panel=about_panel,
+        devices_panel=devices_panel,
     )
     window.show()
+    window.telemetry_updated.connect(devices_view.update_snapshot)
 
     return app.exec()
 
