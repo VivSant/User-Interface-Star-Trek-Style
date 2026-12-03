@@ -47,6 +47,7 @@ class LcarsMainWindow(QMainWindow):
         settings_panel=None,
         about_panel=None,
         devices_panel=None,
+        network_panel=None,
         parent: QWidget | None = None,
     ) -> None:
         """Initialize the main LCARS window with telemetry and panels."""
@@ -59,6 +60,7 @@ class LcarsMainWindow(QMainWindow):
         self.outer_shell = LcarsOuterShell(self)
         self.audio = audio_engine
         self.devices_panel = devices_panel
+        self.network_panel = network_panel
         self.outer_shell.set_content_widget(self.panel_grid)
 
         host = QWidget(self)
@@ -108,7 +110,8 @@ class LcarsMainWindow(QMainWindow):
             self.stack.addWidget(about_panel)  # index 3
         if devices_panel:
             self.stack.addWidget(devices_panel)  # index 4
-
+        if network_panel:
+            self.stack.addWidget(network_panel)  # index 5
         middle.addWidget(self.stack, stretch=1)
         host_layout.addLayout(middle, stretch=1)
 
@@ -242,7 +245,8 @@ class LcarsMainWindow(QMainWindow):
     def _on_network_clicked(self):
         if self.audio is not None:
             self.audio.play("space-coin")
-        print("Network Options clicked")
+        if self.network_panel is not None:
+            self.stack.setCurrentWidget(self.network_panel)
 
     def _on_settings_clicked(self):
         if self.audio is not None:
