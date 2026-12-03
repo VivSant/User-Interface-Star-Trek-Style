@@ -48,12 +48,14 @@ class LcarsStatusHeader(QWidget):
         viewmodel: TelemetryViewModel,
         parent: QWidget | None = None,
     ) -> None:
+        """Initialize the LCARS status header with telemetry and network blocks."""
         super().__init__(parent)
         self.setObjectName("lcarsStatusHeader")
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._viewmodel_drives_clock = False
         self._viewmodel_drives_network = False
         self._last_network_status = ""
+        self._core_temp_has_reading: bool | None = None
 
         root_layout = QVBoxLayout(self)
         root_layout.setContentsMargins(0, 0, 0, 0)
@@ -171,7 +173,7 @@ class LcarsStatusHeader(QWidget):
 
         QTimer.singleShot(0, self._refresh_network_status)
         self._network_timer = QTimer(self)
-        self._network_timer.setInterval(15_000)   # check every 15 seconds
+        self._network_timer.setInterval(15_000)  # check every 15 seconds
         self._network_timer.timeout.connect(self._refresh_network_status)
         self._network_timer.start()
 
@@ -185,7 +187,10 @@ class LcarsStatusHeader(QWidget):
             self._network_block.setText(status)
 
             # Only alert when we transition to OFFLINE
-            if "OFFLINE" in status.upper() and "OFFLINE" not in self._last_network_status.upper():
+            if (
+                "OFFLINE" in status.upper()
+                and "OFFLINE" not in self._last_network_status.upper()
+            ):
                 self.network_offline.emit()
 
             self._last_network_status = status
@@ -199,20 +204,28 @@ class LcarsStatusHeader(QWidget):
         self.set_network_status(text)
 
     def set_network_status(self, text: str) -> None:
+        """Update the network status block with the given text."""
         self._network_block.setText(text)
 
     def set_metadata_status(self, text: str) -> None:
+        """Update the metadata status block with the given text."""
         self._metadata_block.setText(text)
 
     def set_operator_label(self, text: str) -> None:
+        """Update the operator label block with the given text."""
         self._operator_block.setText(text)
 
     def set_clock_text(self, text: str) -> None:
+        """Update the clock block with the given text."""
         self._clock_block.setText(text)
 
     def set_core_temp(self, text: str) -> None:
+        """Update the core temperature readout with the given text."""
         self._telemetry_label.setText(text)
         has_reading = "OFFLINE" not in text.upper()
+        if has_reading == self._core_temp_has_reading:
+            return  # same color as before: only the text changed
+        self._core_temp_has_reading = has_reading
         self._telemetry_label.setStyleSheet(
             f"color: {LCARS_GOLD if has_reading else LCARS_AMBER}; "
             f"background-color: {LCARS_BG}; "
@@ -220,7 +233,9 @@ class LcarsStatusHeader(QWidget):
         )
 
     def set_cpu_text(self, text: str) -> None:
+        """Update the CPU usage readout with the given text."""
         self._cpu_label.setText(text)
 
     def set_memory_text(self, text: str) -> None:
+        """Update the memory usage readout with the given text."""
         self._memory_label.setText(text)
