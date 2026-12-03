@@ -16,6 +16,9 @@ Given the heavy modularity required for a custom graphical interface, strict nam
     Global constants:
     Strictly UPPER_SNAKE_CASE (e.g., OKUDA_ORANGE = "#FF9900")
 
+System Requirements:
+        NetworkManager (nmcli): optional but Wi-Fi will display as "unavailable".
+        PipeWire or PulseAudio: required for audio.
 
 
 This was built by referencing the Pandas library documentation.
