@@ -108,7 +108,8 @@ class LcarsMainWindow(QMainWindow):
 
         # Bottom bar
         self.bottom_bar = BottomBar()
-        self.bottom_bar.power_clicked.connect(self._on_power_clicked)
+        self.bottom_bar.power_armed.connect(self._on_power_armed)
+        self.bottom_bar.power_confirmed.connect(self._on_power_clicked)
         self.bottom_bar.bind_viewmodel(self.viewmodel)
         host_layout.addWidget(self.bottom_bar)
 
@@ -206,6 +207,11 @@ class LcarsMainWindow(QMainWindow):
             self.audio.play("power")
         print("POWER pressed - shutting down")
         self.close()
+
+    def _on_power_armed(self) -> None:
+        """Play a warning tone while POWER waits for confirmation."""
+        if self.audio is not None:
+            self.audio.play("alert")
 
     def _on_boot_message(self, message: str):
         self.status_header.set_network_status(message)
