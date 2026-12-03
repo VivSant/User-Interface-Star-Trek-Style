@@ -15,9 +15,6 @@ from PySide6.QtWidgets import (
 from lcars_gui_app.viewmodels.telemetry_vm import TelemetryViewModel
 from lcars_gui_app.views.layout_tokens import (
     GAP_COMPACT,
-    LCARS_AMBER,
-    LCARS_BG,
-    LCARS_GOLD,
     LCARS_LAVENDER,
 )
 
@@ -55,7 +52,6 @@ class LcarsStatusHeader(QWidget):
         self._viewmodel_drives_clock = False
         self._viewmodel_drives_network = False
         self._last_network_status = ""
-        self._core_temp_has_reading: bool | None = None
 
         root_layout = QVBoxLayout(self)
         root_layout.setContentsMargins(0, 0, 0, 0)
@@ -78,20 +74,7 @@ class LcarsStatusHeader(QWidget):
         blocks_row.addWidget(self._operator_block, stretch=2)
         blocks_row.addWidget(self._clock_block, stretch=1)
 
-        telemetry_row = QHBoxLayout()
-        telemetry_row.setContentsMargins(0, 0, 0, 0)
-        telemetry_row.setSpacing(12)
-
-        self._telemetry_label = self._make_telemetry_label("CORE TEMP: OFFLINE")
-        self._cpu_label = self._make_telemetry_label("CPU: --.-%")
-        self._memory_label = self._make_telemetry_label("MEM: --.- / --.- GiB")
-
-        telemetry_row.addWidget(self._telemetry_label, stretch=1)
-        telemetry_row.addWidget(self._cpu_label, stretch=1)
-        telemetry_row.addWidget(self._memory_label, stretch=1)
-
         root_layout.addLayout(blocks_row)
-        root_layout.addLayout(telemetry_row)
 
         self._bind_viewmodel(viewmodel)
         self._setup_timers()
@@ -106,15 +89,6 @@ class LcarsStatusHeader(QWidget):
         label.setStyleSheet(
             f"background-color: {fill_color}; color: #ffffff; "
             "font-weight: bold; border-radius: 6px; padding: 0 8px;"
-        )
-        return label
-
-    def _make_telemetry_label(self, text: str) -> QLabel:
-        label = QLabel(text, self)
-        label.setMinimumWidth(0)
-        label.setStyleSheet(
-            f"color: {LCARS_AMBER}; background-color: {LCARS_BG}; "
-            "font-size: 18px; font-weight: bold; padding: 2px 0;"
         )
         return label
 
@@ -139,26 +113,11 @@ class LcarsStatusHeader(QWidget):
             self._viewmodel_drives_clock = True
             self.set_clock_text(str(clock_text))
 
-        core_temp = getattr(viewmodel, "core_temp_text", None)
-        if core_temp:
-            self.set_core_temp(str(core_temp))
-
-        cpu_text = getattr(viewmodel, "cpu_text", None)
-        if cpu_text:
-            self.set_cpu_text(str(cpu_text))
-
-        memory_text = getattr(viewmodel, "memory_text", None)
-        if memory_text:
-            self.set_memory_text(str(memory_text))
-
         signal_map = {
             "network_status_changed": self._on_vm_network_status,
             "metadata_status_changed": self.set_metadata_status,
             "operator_label_changed": self.set_operator_label,
             "clock_text_changed": self._on_vm_clock_text,
-            "core_temp_changed": self.set_core_temp,
-            "cpu_changed": self.set_cpu_text,
-            "memory_changed": self.set_memory_text,
         }
         for signal_name, slot in signal_map.items():
             sig = getattr(viewmodel, signal_name, None)
@@ -218,24 +177,3 @@ class LcarsStatusHeader(QWidget):
     def set_clock_text(self, text: str) -> None:
         """Update the clock block with the given text."""
         self._clock_block.setText(text)
-
-    def set_core_temp(self, text: str) -> None:
-        """Update the core temperature readout with the given text."""
-        self._telemetry_label.setText(text)
-        has_reading = "OFFLINE" not in text.upper()
-        if has_reading == self._core_temp_has_reading:
-            return  # same color as before: only the text changed
-        self._core_temp_has_reading = has_reading
-        self._telemetry_label.setStyleSheet(
-            f"color: {LCARS_GOLD if has_reading else LCARS_AMBER}; "
-            f"background-color: {LCARS_BG}; "
-            "font-size: 18px; font-weight: bold; padding: 2px 0;"
-        )
-
-    def set_cpu_text(self, text: str) -> None:
-        """Update the CPU usage readout with the given text."""
-        self._cpu_label.setText(text)
-
-    def set_memory_text(self, text: str) -> None:
-        """Update the memory usage readout with the given text."""
-        self._memory_label.setText(text)

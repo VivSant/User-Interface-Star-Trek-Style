@@ -109,6 +109,7 @@ class LcarsMainWindow(QMainWindow):
         # Bottom bar
         self.bottom_bar = BottomBar()
         self.bottom_bar.power_clicked.connect(self._on_power_clicked)
+        self.bottom_bar.bind_viewmodel(self.viewmodel)
         host_layout.addWidget(self.bottom_bar)
 
         self.setCentralWidget(host)
