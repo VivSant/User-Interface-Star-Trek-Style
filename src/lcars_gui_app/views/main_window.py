@@ -1,6 +1,6 @@
 """Main Window for the LCARS GUI application."""
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QMainWindow,
@@ -36,6 +36,8 @@ from lcars_gui_app.views.ui_scale import UiScaler
 class LcarsMainWindow(QMainWindow):
     """Main LCARS application window bound to TelemetryViewModel."""
 
+    telemetry_updated = Signal(object)  # Signal to emit telemetry updates to the UI
+
     def __init__(
         self,
         viewmodel: TelemetryViewModel,
@@ -44,6 +46,7 @@ class LcarsMainWindow(QMainWindow):
         explorer_panel=None,
         settings_panel=None,
         about_panel=None,
+        devices_panel=None,
         parent: QWidget | None = None,
     ) -> None:
         """Initialize the main LCARS window with telemetry and panels."""
@@ -55,6 +58,7 @@ class LcarsMainWindow(QMainWindow):
         self.panel_grid = panel_grid or LcarsPanelGrid(self)
         self.outer_shell = LcarsOuterShell(self)
         self.audio = audio_engine
+        self.devices_panel = devices_panel
         self.outer_shell.set_content_widget(self.panel_grid)
 
         host = QWidget(self)
@@ -102,6 +106,8 @@ class LcarsMainWindow(QMainWindow):
             self.stack.addWidget(settings_panel)  # index 2
         if about_panel:
             self.stack.addWidget(about_panel)  # index 3
+        if devices_panel:
+            self.stack.addWidget(devices_panel)  # index 4
 
         middle.addWidget(self.stack, stretch=1)
         host_layout.addLayout(middle, stretch=1)
@@ -161,6 +167,7 @@ class LcarsMainWindow(QMainWindow):
         snapshot = self.telemetry_mailbox.consume()
         if snapshot is not None:
             self.latest_telemetry = snapshot
+            self.telemetry_updated.emit(snapshot)
 
     def _on_condition_changed(self, level: str) -> None:
         """Trigger the red-alert flash when the ship condition becomes RED.
@@ -229,7 +236,8 @@ class LcarsMainWindow(QMainWindow):
     def _on_devices_clicked(self):
         if self.audio is not None:
             self.audio.play("space-coin")
-        print("Devices clicked")
+        if self.devices_panel is not None:
+            self.stack.setCurrentWidget(self.devices_panel)
 
     def _on_network_clicked(self):
         if self.audio is not None:
