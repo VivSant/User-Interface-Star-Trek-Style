@@ -9,6 +9,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from lcars_gui_app.core.app_settings import (
+    CLOCK_24H,
+    OPERATOR_NAME,
+    REDUCE_MOTION,
+    SHOW_SECONDS,
+    START_FULLSCREEN,
+    START_PAGE,
+    AppSettings,
+    clock_format,
+)
 from lcars_gui_app.core.boot_sequence import BootSequence
 from lcars_gui_app.models.telemetry import (
     LatestSnapshotMailbox,
@@ -48,6 +58,7 @@ class LcarsMainWindow(QMainWindow):
         about_panel=None,
         devices_panel=None,
         network_panel=None,
+        settings: AppSettings | None = None,
         parent: QWidget | None = None,
     ) -> None:
         """Initialize the main LCARS window with telemetry and panels."""
@@ -59,6 +70,7 @@ class LcarsMainWindow(QMainWindow):
         self.panel_grid = panel_grid or LcarsPanelGrid(self)
         self.outer_shell = LcarsOuterShell(self)
         self.audio = audio_engine
+        self.settings = settings or AppSettings(parent=self)
         self.devices_panel = devices_panel
         self.network_panel = network_panel
         self.outer_shell.set_content_widget(self.panel_grid)
@@ -101,7 +113,8 @@ class LcarsMainWindow(QMainWindow):
 
         # Stacked panels
         self.stack = QStackedWidget()
-        self.stack.addWidget(Dashboard())  # index 0 = animated dashboard
+        self.dashboard = Dashboard()
+        self.stack.addWidget(self.dashboard)  # index 0 = animated dashboard
         if explorer_panel:
             self.stack.addWidget(explorer_panel)  # index 1
         if settings_panel:
@@ -113,6 +126,13 @@ class LcarsMainWindow(QMainWindow):
         if network_panel:
             self.stack.addWidget(network_panel)  # index 5
         middle.addWidget(self.stack, stretch=1)
+        self._start_pages = {
+            "HOME": self.dashboard,
+            "FILE MANAGER": explorer_panel,
+            "DEVICES": devices_panel,
+            "NETWORK OPTIONS": network_panel,
+            "SETTINGS": settings_panel,
+        }
         host_layout.addLayout(middle, stretch=1)
 
         # Bottom bar
@@ -149,7 +169,11 @@ class LcarsMainWindow(QMainWindow):
             self.boot.message_changed.connect(self._on_boot_message)
             self.boot.finished.connect(self._on_boot_finished)
             self.boot.start()
-
+        # Saved settings: apply now, and again whenever one changes
+        for key in (OPERATOR_NAME, CLOCK_24H, REDUCE_MOTION):
+            self._on_setting_changed(key)
+        self.settings.changed.connect(self._on_setting_changed)
+        self._show_start_page()
         # Telemetry
         self.latest_telemetry: TelemetrySnapshot | None = None
         self.telemetry_mailbox = LatestSnapshotMailbox()
@@ -160,6 +184,35 @@ class LcarsMainWindow(QMainWindow):
         self._telemetry_timer.setInterval(500)
         self._telemetry_timer.timeout.connect(self._drain_telemetry)
         self._telemetry_timer.start()
+
+    def _on_setting_changed(self, key: str) -> None:
+        """Apply one saved setting to the shell.
+
+        Args:
+            key: The AppSettings key that changed.
+        """
+        if key == OPERATOR_NAME:
+            self.status_header.set_operator_label(str(self.settings.get(key)))
+        elif key in (CLOCK_24H, SHOW_SECONDS):
+            self.status_header.set_clock_format(
+                clock_format(
+                    bool(self.settings.get(CLOCK_24H)),
+                    bool(self.settings.get(SHOW_SECONDS)),
+                )
+            )
+        elif key == REDUCE_MOTION:
+            self.dashboard.set_motion_enabled(not self.settings.get(key))
+        elif key == START_FULLSCREEN and self.isVisible():
+            if self.settings.get(key):
+                self.showFullScreen()
+            else:
+                self.showNormal()
+
+    def _show_start_page(self) -> None:
+        """Open the page chosen as START PAGE in Settings."""
+        page = self._start_pages.get(str(self.settings.get(START_PAGE)))
+        if page is not None:
+            self.stack.setCurrentWidget(page)
 
     def _drain_telemetry(self) -> None:
         """Keep the newest collector snapshot for pages that need it.
