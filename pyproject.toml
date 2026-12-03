@@ -24,6 +24,10 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# Ship sounds and other assets inside the package.
+[tool.setuptools.package-data]
+lcars_gui_app = ["assets/*/*"]
+
 [tool.black]
 line-length = 88
 target-version = ['py311']

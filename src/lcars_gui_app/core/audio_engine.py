@@ -6,6 +6,8 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QUrl, Signal
 from PySide6.QtMultimedia import QAudioDevice, QAudioOutput, QMediaDevices, QMediaPlayer
 
+from lcars_gui_app.paths import SOUNDS_DIR
+
 # Optional environment override, e.g. LCARS_AUDIO_OUTPUT=E7
 AUDIO_OUTPUT_ENV_VAR = "LCARS_AUDIO_OUTPUT"
 
@@ -63,8 +65,7 @@ class AudioEngine(QObject):
         """
         super().__init__(parent)
         self._effects: dict[str, _Sound] = {}
-        # Goes up from core/ -> lcars_gui_app/ -> src/ -> project root
-        self._sounds_dir = Path(__file__).resolve().parents[3] / "assets" / "sounds"
+        self._sounds_dir = SOUNDS_DIR
 
         self._preferred_name = preferred_output or os.environ.get(AUDIO_OUTPUT_ENV_VAR)
         self._preferred_device: QAudioDevice | None = None
@@ -132,7 +133,7 @@ class AudioEngine(QObject):
 
         Args:
             name: Key used later with ``play``.
-            filename: File name inside assets/sounds.
+            filename: File name lcars_gui_app/assets/sounds/.
             volume: Playback volume from 0.0 to 1.0.
         """
         path = self._sounds_dir / filename
