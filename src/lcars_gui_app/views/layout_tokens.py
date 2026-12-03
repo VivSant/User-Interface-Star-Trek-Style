@@ -1,5 +1,6 @@
 """Layout tokens (constants) and responsive breakpoint rules for the LCARS GUI views."""
 
+import re
 from enum import Enum
 
 LCARS_BG = "#000000"
@@ -91,6 +92,14 @@ FONT_SIZE_BODY: int = 13
 FONT_SIZE_HEADER: int = 16
 CONTROL_MIN_HEIGHT: int = 36
 CONTROL_TOUCH_MIN_HEIGHT: int = 44
+DESIGN_WIDTH: int = 1280
+DESIGN_HEIGHT: int = 720
+UI_SCALE_MIN: float = 0.6
+UI_SCALE_MAX: float = 2.0
+UI_SCALE_STEP: float = 0.02  # ignore changes smaller than this
+FONT_SIZE_FLOOR: int = 8
+
+_FONT_SIZE_PATTERN = re.compile(r"(font-size\s*:\s*)(\d+(?:\.\d+)?)(\s*)(px|pt)")
 
 
 def resolve_layout_tier(window_width: int) -> LayoutTier:
@@ -127,3 +136,53 @@ def left_rail_width_for_tier(tier: LayoutTier) -> int:
         LayoutTier.WIDE: RAIL_LEFT_WIDE,
     }
     return rail_widths[tier]
+
+
+def compute_ui_scale(window_width: int, window_height: int) -> float:
+    """Return the UI scale factor for a window size.
+
+    The smaller of the width and height ratios is used so the layout never
+    grows past the window in either direction.
+
+    Args:
+        window_width: Current window width in pixels.
+        window_height: Current window height in pixels.
+
+    Returns:
+        Scale factor clamped between UI_SCALE_MIN and UI_SCALE_MAX.
+    """
+    ratio = min(window_width / DESIGN_WIDTH, window_height / DESIGN_HEIGHT)
+    return max(UI_SCALE_MIN, min(UI_SCALE_MAX, ratio))
+
+
+def scale_px(value: int, scale: float, floor: int = 1) -> int:
+    """Scale a pixel measurement and round it to a whole pixel.
+
+    Args:
+        value: Size written for the design window size.
+        scale: Current UI scale factor.
+        floor: Smallest value to return.
+
+    Returns:
+        The scaled, rounded size, never below floor.
+    """
+    return max(floor, round(value * scale))
+
+
+def scale_stylesheet(stylesheet: str, scale: float) -> str:
+    """Scale every ``font-size: <n>px`` or ``<n>pt`` value in a stylesheet.
+
+    Args:
+        stylesheet: Qt stylesheet written for the design window size.
+        scale: Current UI scale factor.
+
+    Returns:
+        The stylesheet with font sizes multiplied by scale.
+    """
+
+    def _replace(match: re.Match[str]) -> str:
+        prefix, number, space, unit = match.groups()
+        size = scale_px(round(float(number)), scale, FONT_SIZE_FLOOR)
+        return f"{prefix}{size}{space}{unit}"
+
+    return _FONT_SIZE_PATTERN.sub(_replace, stylesheet)

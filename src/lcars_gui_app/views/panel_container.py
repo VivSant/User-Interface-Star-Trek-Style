@@ -1,7 +1,7 @@
 """Inner LCARS panel container with scroll and overflow guardrails."""
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QFontMetrics, QResizeEvent
+from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import (
     QFrame,
     QLabel,
@@ -51,7 +51,7 @@ class _PanelTitleLabel(QLabel):
         self.setToolTip(text)
         self._refresh_text()
 
-    def resizeevent(self, event: QResizeEvent) -> None:
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802
         """Recompute truncated title text when the label width changes.
 
         Args:
@@ -64,7 +64,8 @@ class _PanelTitleLabel(QLabel):
     def _refresh_text(self) -> None:
         """Truncate title text with right-side ellipsis to fit available width."""
         super().setText(self._full_text)
-        
+
+
 class LcarsPanelContainer(QFrame):
     """Modular LCARS panel frame with isolated scrolling and overflow guardrails.
 

@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
     QLabel,
+    QListView,
     QPushButton,
     QSlider,
     QVBoxLayout,
@@ -17,7 +18,10 @@ from lcars_gui_app.views.components.about_panel import AboutPanel
 
 
 class SettingsPanel(QWidget):
+    """Settings panel with SOUND section and About button."""
+
     def __init__(self, audio_engine=None, parent=None):
+        """Initialize the settings panel with sound controls."""
         super().__init__(parent)
         self.audio = audio_engine
         self._sound_enabled = True
@@ -35,7 +39,9 @@ class SettingsPanel(QWidget):
         # Sound On/Off
         self.sound_checkbox = QCheckBox("Sound Enabled")
         self.sound_checkbox.setChecked(True)
-        self.sound_checkbox.setStyleSheet("color: #FFCC99; font-weight: bold; font-size: 16px;")
+        self.sound_checkbox.setStyleSheet(
+            "color: #FFCC99; font-weight: bold; font-size: 16px;"
+        )
         self.sound_checkbox.stateChanged.connect(self._on_sound_toggled)
         layout.addWidget(self.sound_checkbox)
 
@@ -65,7 +71,9 @@ class SettingsPanel(QWidget):
         vol_row.addWidget(self.volume_slider, stretch=1)
 
         self.volume_value = QLabel("100%")
-        self.volume_value.setStyleSheet("color: #FF9900; font-weight: bold; min-width: 40px;")
+        self.volume_value.setStyleSheet(
+            "color: #FF9900; font-weight: bold; min-width: 40px;"
+        )
         vol_row.addWidget(self.volume_value)
 
         layout.addLayout(vol_row)
@@ -80,12 +88,27 @@ class SettingsPanel(QWidget):
 
         self.device_combo = QComboBox()
         self.device_combo.setMinimumWidth(300)
+        self.device_combo.setView(QListView(self.device_combo))
         self.device_combo.setStyleSheet("""
             QComboBox {
                 background-color: #C08BC0;
                 color: black;
                 padding: 6px;
                 border-radius: 4px;
+            }
+            QComboBox QAbstractItemView {
+                background-color: #000000;
+                border: 2px solid #C08BC0;
+                outline: none;
+            }
+            QComboBox QAbstractItemView::item {
+                color: #FF9900;
+                min-height: 28px;
+                padding: 0 8px;
+            }
+            QComboBox QAbstractItemView::item:selected {
+                background-color: #C08BC0;
+                color: black;
             }
         """)
         self._populate_devices()
@@ -138,6 +161,8 @@ class SettingsPanel(QWidget):
     def _on_device_changed(self, index):
         device = self.device_combo.itemData(index)
         if device is not None:
+            if self.audio is not None:
+                self.audio.set_output_device(device)
             print(f"Audio output changed to: {device.description()}")
 
     def _on_test(self):
@@ -157,7 +182,9 @@ class SettingsPanel(QWidget):
         layout.addWidget(about)
 
     def is_sound_enabled(self) -> bool:
+        """Return whether sound is currently enabled."""
         return self._sound_enabled
 
     def get_volume(self) -> float:
+        """Return the current volume level as a float between 0.0 and 1.0."""
         return self._volume

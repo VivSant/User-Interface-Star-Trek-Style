@@ -6,9 +6,9 @@ from PySide6.QtWidgets import QApplication
 
 from lcars_gui_app.core.audio_engine import AudioEngine
 from lcars_gui_app.viewmodels.telemetry_vm import TelemetryViewModel
+from lcars_gui_app.views.components.about_panel import AboutPanel
 from lcars_gui_app.views.components.file_explorer import FileExplorerPanel
 from lcars_gui_app.views.components.settings_panel import SettingsPanel
-from lcars_gui_app.views.components.about_panel import AboutPanel
 from lcars_gui_app.views.layout_tokens import LCARS_QSS
 from lcars_gui_app.views.main_window import LcarsMainWindow
 from lcars_gui_app.views.panel_container import LcarsPanelContainer
