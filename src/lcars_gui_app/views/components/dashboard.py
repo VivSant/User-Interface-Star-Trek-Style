@@ -1,13 +1,17 @@
 """Animated home dashboard with radar and telemetry graph."""
 
-from PySide6.QtCore import Qt, QTimer, QPointF
-from PySide6.QtGui import QPainter, QPen, QColor, QBrush
-from PySide6.QtWidgets import QWidget, QHBoxLayout, QVBoxLayout, QLabel, QFrame
 import math
+
+from PySide6.QtCore import QPointF, QTimer
+from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 
 class RadarWidget(QWidget):
+    """Animated radar widget with rotating sweep and concentric circles."""
+
     def __init__(self, parent=None):
+        """Initialize the radar widget with a rotating sweep and concentric circles."""
         super().__init__(parent)
         self.setMinimumSize(180, 180)
         self._angle = 0
@@ -19,7 +23,8 @@ class RadarWidget(QWidget):
         self._angle = (self._angle + 4) % 360
         self.update()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event):  # noqa: N802
+        """Paint the radar widget with concentric circles and a rotating sweep."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         center = self.rect().center()
@@ -33,13 +38,17 @@ class RadarWidget(QWidget):
         # Sweep
         painter.setPen(QPen(QColor("#FFCC00"), 2))
         rad = math.radians(self._angle)
-        end = QPointF(center.x() + radius * math.cos(rad),
-                      center.y() + radius * math.sin(rad))
+        end = QPointF(
+            center.x() + radius * math.cos(rad), center.y() + radius * math.sin(rad)
+        )
         painter.drawLine(center, end)
 
 
 class GraphWidget(QWidget):
+    """Animated graph widget with random telemetry data."""
+
     def __init__(self, parent=None):
+        """Initialize the graph widget with random telemetry data."""
         super().__init__(parent)
         self.setMinimumHeight(180)
         self._points = [50] * 40
@@ -50,10 +59,12 @@ class GraphWidget(QWidget):
     def _tick(self):
         self._points.pop(0)
         import random
+
         self._points.append(random.randint(20, 90))
         self.update()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event):  # noqa: N802
+        """Paint the graph widget with a line graph of telemetry data."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.fillRect(self.rect(), QColor("#000000"))
@@ -72,7 +83,10 @@ class GraphWidget(QWidget):
 
 
 class Dashboard(QWidget):
+    """Animated home dashboard with radar and telemetry graph."""
+
     def __init__(self, parent=None):
+        """Initialize the dashboard with radar and telemetry graph."""
         super().__init__(parent)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(20, 20, 20, 20)
@@ -80,7 +94,9 @@ class Dashboard(QWidget):
 
         # Left panel
         left = QFrame()
-        left.setStyleSheet("background: #111; border: 2px solid #FF9900; border-radius: 12px;")
+        left.setStyleSheet(
+            "background: #111; border: 2px solid #FF9900; border-radius: 12px;"
+        )
         left_layout = QVBoxLayout(left)
         left_layout.addWidget(QLabel("VESSEL / SYSTEM STATUS"))
         left_layout.addWidget(RadarWidget())
@@ -88,7 +104,9 @@ class Dashboard(QWidget):
 
         # Right panel
         right = QFrame()
-        right.setStyleSheet("background: #111; border: 2px solid #FF9900; border-radius: 12px;")
+        right.setStyleSheet(
+            "background: #111; border: 2px solid #FF9900; border-radius: 12px;"
+        )
         right_layout = QVBoxLayout(right)
         right_layout.addWidget(QLabel("FLIGHT TELEMETRY"))
         right_layout.addWidget(GraphWidget())

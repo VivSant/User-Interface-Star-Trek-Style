@@ -119,6 +119,8 @@ class LcarsMainWindow(QMainWindow):
             round(DESIGN_WIDTH * UI_SCALE_MIN), round(DESIGN_HEIGHT * UI_SCALE_MIN)
         )
         self.ui_scaler = UiScaler(self)
+        # Red alert: flash and sound the alarm when the condition turns red
+        self.viewmodel.condition_changed.connect(self._on_condition_changed)
         # Navigation connections
         self.btn_file.clicked.connect(self._on_file_clicked)
         self.btn_devices.clicked.connect(self._on_devices_clicked)
@@ -158,6 +160,15 @@ class LcarsMainWindow(QMainWindow):
         snapshot = self.telemetry_mailbox.consume()
         if snapshot is not None:
             self.latest_telemetry = snapshot
+
+    def _on_condition_changed(self, level: str) -> None:
+        """Trigger the red-alert flash when the ship condition becomes RED.
+
+        Args:
+            level: New condition level.
+        """
+        if level == "RED":
+            self._flash_red()
 
     def _flash_red(self):
         if self.audio is not None:

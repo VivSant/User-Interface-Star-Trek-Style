@@ -18,6 +18,12 @@ from lcars_gui_app.views.layout_tokens import (
     LCARS_LAVENDER,
 )
 
+CONDITION_COLORS = {
+    "GREEN": ("#33AA55", "#FFFFFF"),
+    "YELLOW": ("#FFCC00", "#000000"),
+    "RED": ("#CC2222", "#FFFFFF"),
+}
+
 
 def _probe_network_status() -> str:
     """Check basic outbound network reachability with a short timeout.
@@ -62,7 +68,7 @@ class LcarsStatusHeader(QWidget):
         blocks_row.setSpacing(GAP_COMPACT)
 
         self._network_block = self._make_block("NETWORK: CHECKING", "#3366ff")
-        self._metadata_block = self._make_block("METADATA", "#664d66")
+        self._condition_block = self._make_block("CONDITION: GREEN", "#33AA55")
         self._operator_block = self._make_block("Star Commander Morris", "#886688")
         self._clock_block = self._make_block(
             QTime.currentTime().toString("HH:mm:ss"),
@@ -70,7 +76,7 @@ class LcarsStatusHeader(QWidget):
         )
 
         blocks_row.addWidget(self._network_block, stretch=2)
-        blocks_row.addWidget(self._metadata_block, stretch=2)
+        blocks_row.addWidget(self._condition_block, stretch=2)
         blocks_row.addWidget(self._operator_block, stretch=2)
         blocks_row.addWidget(self._clock_block, stretch=1)
 
@@ -79,6 +85,22 @@ class LcarsStatusHeader(QWidget):
         self._bind_viewmodel(viewmodel)
         self._setup_timers()
 
+    @staticmethod
+    def _block_style(fill_color: str, text_color: str = "#ffffff") -> str:
+        """Return the stylesheet for a header block.
+
+        Args:
+            fill_color: Background color.
+            text_color: Text color.
+
+        Returns:
+            Stylesheet string.
+        """
+        return (
+            f"background-color: {fill_color}; color: {text_color}; "
+            "font-weight: bold; border-radius: 6px; padding: 0 8px;"
+        )
+
     def _make_block(self, text: str, fill_color: str) -> QLabel:
         label = QLabel(text, self)
         label.setMinimumWidth(0)
@@ -86,10 +108,7 @@ class LcarsStatusHeader(QWidget):
         label.setFrameShape(QFrame.Shape.NoFrame)
         label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         label.setFixedHeight(44)
-        label.setStyleSheet(
-            f"background-color: {fill_color}; color: #ffffff; "
-            "font-weight: bold; border-radius: 6px; padding: 0 8px;"
-        )
+        label.setStyleSheet(self._block_style(fill_color))
         return label
 
     def _bind_viewmodel(self, viewmodel: TelemetryViewModel) -> None:
@@ -115,7 +134,7 @@ class LcarsStatusHeader(QWidget):
 
         signal_map = {
             "network_status_changed": self._on_vm_network_status,
-            "metadata_status_changed": self.set_metadata_status,
+            "condition_changed": self.set_condition,
             "operator_label_changed": self.set_operator_label,
             "clock_text_changed": self._on_vm_clock_text,
         }
@@ -166,9 +185,15 @@ class LcarsStatusHeader(QWidget):
         """Update the network status block with the given text."""
         self._network_block.setText(text)
 
-    def set_metadata_status(self, text: str) -> None:
-        """Update the metadata status block with the given text."""
-        self._metadata_block.setText(text)
+    def set_condition(self, level: str) -> None:
+        """Show the ship condition and color the block to match.
+
+        Args:
+            level: "GREEN", "YELLOW" or "RED".
+        """
+        fill, text = CONDITION_COLORS.get(level, CONDITION_COLORS["GREEN"])
+        self._condition_block.setText(f"CONDITION: {level}")
+        self._condition_block.setStyleSheet(self._block_style(fill, text))
 
     def set_operator_label(self, text: str) -> None:
         """Update the operator label block with the given text."""

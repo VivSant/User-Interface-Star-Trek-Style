@@ -4,6 +4,31 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
+# Ship condition thresholds (CPU package temperature and memory use)
+TEMP_YELLOW_C = 80.0
+TEMP_RED_C = 90.0
+MEMORY_YELLOW_PCT = 90.0
+MEMORY_RED_PCT = 97.0
+
+
+def compute_condition(temp_c: float | None, memory_pct: float | None) -> str:
+    """Return the ship condition for the current readings.
+
+    Args:
+        temp_c: CPU temperature in Celsius, or None if unavailable.
+        memory_pct: Memory use in percent, or None if unavailable.
+
+    Returns:
+        "RED", "YELLOW" or "GREEN". Missing readings never raise the level.
+    """
+    temp = temp_c if temp_c is not None else float("-inf")
+    memory = memory_pct if memory_pct is not None else float("-inf")
+    if temp >= TEMP_RED_C or memory >= MEMORY_RED_PCT:
+        return "RED"
+    if temp >= TEMP_YELLOW_C or memory >= MEMORY_YELLOW_PCT:
+        return "YELLOW"
+    return "GREEN"
+
 
 def _read_linux_core_temp_c() -> float | None:
     """Read package or highest thermal-zone temperature in Celsius on Linux.
@@ -115,6 +140,7 @@ class TelemetryViewModel(QObject):
     core_temp_changed = Signal(str)
     cpu_changed = Signal(str)
     memory_changed = Signal(str)
+    condition_changed = Signal(str)
 
     def __init__(
         self,
@@ -133,7 +159,9 @@ class TelemetryViewModel(QObject):
         self._core_temp_text = "CORE TEMP: OFFLINE"
         self._cpu_text = "CPU: --.-%"
         self._memory_text = "MEM: --.- / --.- GiB"
-
+        self._temp_c_last: float | None = None
+        self._memory_pct: float | None = None
+        self._condition = "GREEN"
         self.refresh_telemetry()
 
         self._poll_timer = QTimer(self)
@@ -156,15 +184,22 @@ class TelemetryViewModel(QObject):
         """Formatted memory usage readout string."""
         return self._memory_text
 
+    @property
+    def condition(self) -> str:
+        """Current ship condition: "GREEN", "YELLOW" or "RED"."""
+        return self._condition
+
     def refresh_telemetry(self) -> None:
         """Sample core temperature, CPU usage, and memory usage and emit changes."""
         self.refresh_core_temp()
         self.refresh_cpu()
         self.refresh_memory()
+        self._update_condition()
 
     def refresh_core_temp(self) -> None:
         """Sample core temperature and emit core_temp_changed when updated."""
         temp_c = _read_linux_core_temp_c()
+        self._temp_c = temp_c
         formatted = (
             f"CORE TEMP: {temp_c:.1f}°C" if temp_c is not None else "CORE TEMP: OFFLINE"
         )
@@ -200,10 +235,19 @@ class TelemetryViewModel(QObject):
         mem_info = _read_memory_gib()
         if mem_info is None:
             formatted = "MEM: OFFLINE"
+            self._memory_pct = None
         else:
             used_gib, total_gib, pct = mem_info
             formatted = f"MEM: {used_gib:.1f}/{total_gib:.1f} GiB ({pct:.0f}%)"
+            self._memory_pct = pct
 
         if formatted != self._memory_text:
             self._memory_text = formatted
             self.memory_changed.emit(formatted)
+
+    def _update_condition(self) -> None:
+        """Recompute the ship condition and emit condition_changed if it moved."""
+        condition = compute_condition(self._temp_c, self._memory_pct)
+        if condition != self._condition:
+            self._condition = condition
+            self.condition_changed.emit(condition)

@@ -5,7 +5,10 @@ from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 
 class AboutPanel(QWidget):
+    """LCARS about panel with team credits and version info."""
+
     def __init__(self, parent=None):
+        """Initialize the about panel with team credits and version info."""
         super().__init__(parent)
 
         layout = QVBoxLayout(self)
